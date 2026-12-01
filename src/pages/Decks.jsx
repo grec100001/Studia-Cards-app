@@ -1,0 +1,377 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useCards } from "../hooks/useCards";
+import { getDueCards } from "../utils/sm2";
+
+export default function Decks() {
+  const {
+    cards,
+    decks,
+    deleteCard,
+    moveCardToDeck,
+    createDeck,
+    renameDeck,
+    deleteDeck,
+  } = useCards();
+
+  const [selectedDeckId, setSelectedDeckId] = useState("all");
+  const [newDeckName, setNewDeckName] = useState("");
+  const [editingDeckId, setEditingDeckId] = useState(null);
+  const [editingDeckName, setEditingDeckName] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [feedback, setFeedback] = useState("");
+
+  function showFeedback(msg) {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(""), 3500);
+  }
+
+  function handleCreateDeck(e) {
+    e.preventDefault();
+    const created = createDeck(newDeckName);
+    if (!created) return;
+    setNewDeckName("");
+    setSelectedDeckId(created.id);
+    showFeedback(`Deck "${created.name}" criado!`);
+  }
+
+  function startRename(deck) {
+    setEditingDeckId(deck.id);
+    setEditingDeckName(deck.name);
+    setConfirmDeleteId(null);
+  }
+
+  function handleSaveRename(deckId) {
+    if (renameDeck(deckId, editingDeckName)) {
+      setEditingDeckId(null);
+      setEditingDeckName("");
+      showFeedback("Nome do deck atualizado!");
+    }
+  }
+
+  function handleDeleteDeck(deck) {
+    const fallbackDeck = decks.find((d) => d.id !== deck.id);
+    if (deleteDeck(deck.id)) {
+      if (selectedDeckId === deck.id) {
+        setSelectedDeckId("all");
+      }
+      setConfirmDeleteId(null);
+      showFeedback(
+        fallbackDeck
+          ? `Deck "${deck.name}" excluído. Os cards foram movidos para "${fallbackDeck.name}".`
+          : `Deck "${deck.name}" excluído.`
+      );
+    }
+  }
+
+  const deckMap = Object.fromEntries(decks.map((d) => [d.id, d]));
+  const filteredCards =
+    selectedDeckId === "all"
+      ? cards
+      : cards.filter((c) => c.deckId === selectedDeckId);
+  const dueFilteredCards = getDueCards(filteredCards);
+  const activeDeck = selectedDeckId === "all" ? null : deckMap[selectedDeckId];
+
+  return (
+    <div className="space-y-8">
+      {/* Cabeçalho e criação manual de deck */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-white">Meus Decks</h2>
+          <p className="text-sm text-gray-400 mt-1">
+            Organize seus flashcards em grupos personalizados.
+          </p>
+        </div>
+
+        <form onSubmit={handleCreateDeck} className="flex gap-2">
+          <input
+            type="text"
+            value={newDeckName}
+            onChange={(e) => setNewDeckName(e.target.value)}
+            placeholder="Nome do novo deck..."
+            maxLength={50}
+            className="bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 w-48 sm:w-56"
+          />
+          <button
+            type="submit"
+            disabled={!newDeckName.trim()}
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+          >
+            + Novo Deck
+          </button>
+        </form>
+      </div>
+
+      {feedback && (
+        <div className="bg-green-900/30 border border-green-700/60 text-green-300 text-sm px-4 py-2.5 rounded-xl">
+          {feedback}
+        </div>
+      )}
+
+      {/* Lista de Decks */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {/* Card "Todos os decks" */}
+        <div
+          onClick={() => setSelectedDeckId("all")}
+          className={`cursor-pointer rounded-xl p-4 border transition-colors ${
+            selectedDeckId === "all"
+              ? "bg-indigo-950/50 border-indigo-500"
+              : "bg-gray-900 border-gray-800 hover:border-gray-700"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-white">📚 Todos os Decks</span>
+            <span className="text-xs text-indigo-300 bg-indigo-900/40 px-2.5 py-0.5 rounded-full">
+              {getDueCards(cards).length} hoje
+            </span>
+          </div>
+          <p className="text-xs text-gray-400 mt-2">
+            {cards.length} {cards.length === 1 ? "card no total" : "cards no total"}
+          </p>
+        </div>
+
+        {/* Cards individuais de cada deck */}
+        {decks.map((deck) => {
+          const deckCards = cards.filter((c) => c.deckId === deck.id);
+          const deckDue = getDueCards(deckCards);
+          const isSelected = selectedDeckId === deck.id;
+          const isEditing = editingDeckId === deck.id;
+          const isConfirmingDelete = confirmDeleteId === deck.id;
+
+          return (
+            <div
+              key={deck.id}
+              onClick={() => {
+                if (!isEditing) setSelectedDeckId(deck.id);
+              }}
+              className={`rounded-xl p-4 border transition-colors flex flex-col justify-between gap-3 ${
+                isEditing ? "" : "cursor-pointer"
+              } ${
+                isSelected
+                  ? "bg-indigo-950/50 border-indigo-500"
+                  : "bg-gray-900 border-gray-800 hover:border-gray-700"
+              }`}
+            >
+              {isEditing ? (
+                <div
+                  className="flex flex-col gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="text"
+                    value={editingDeckName}
+                    onChange={(e) => setEditingDeckName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSaveRename(deck.id);
+                      if (e.key === "Escape") setEditingDeckId(null);
+                    }}
+                    autoFocus
+                    maxLength={50}
+                    className="w-full bg-gray-950 border border-indigo-500 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none"
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setEditingDeckId(null)}
+                      className="text-xs text-gray-400 hover:text-white px-2.5 py-1 rounded-lg"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveRename(deck.id)}
+                      disabled={!editingDeckName.trim()}
+                      className="text-xs bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-3 py-1 rounded-lg"
+                    >
+                      Salvar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-white truncate">
+                        🗂️ {deck.name}
+                      </span>
+                      <span className="text-xs text-indigo-300 bg-indigo-900/40 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                        {deckDue.length} hoje
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-1.5">
+                      {deckCards.length}{" "}
+                      {deckCards.length === 1 ? "card" : "cards"}
+                    </p>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between gap-2 pt-2 border-t border-gray-800/80"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startRename(deck)}
+                        title="Renomear deck"
+                        className="text-xs text-gray-400 hover:text-white transition-colors"
+                      >
+                        ✏️ Renomear
+                      </button>
+
+                      {decks.length > 1 &&
+                        (isConfirmingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDeck(deck)}
+                              className="text-xs text-red-400 hover:text-red-300 font-medium"
+                            >
+                              Confirmar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="text-xs text-gray-500 hover:text-gray-300"
+                            >
+                              Não
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(deck.id)}
+                            title="Excluir deck"
+                            className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                          >
+                            🗑️ Excluir
+                          </button>
+                        ))}
+                    </div>
+
+                    {deckCards.length > 0 && (
+                      <Link
+                        to={`/study?deck=${encodeURIComponent(deck.id)}`}
+                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+                      >
+                        Estudar →
+                      </Link>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Lista de Cards do filtro selecionado */}
+      <div>
+        <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+          <h3 className="text-lg font-semibold text-white">
+            {activeDeck ? `Cards em "${activeDeck.name}"` : "Todos os Cards"}
+            <span className="text-sm font-normal text-gray-400 ml-2">
+              ({filteredCards.length})
+            </span>
+          </h3>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-indigo-400 bg-indigo-900/40 px-3 py-1 rounded-full">
+              {dueFilteredCards.length} para revisar hoje
+            </span>
+            <Link
+              to="/create"
+              className="text-sm bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-lg transition-colors"
+            >
+              + Criar Card
+            </Link>
+          </div>
+        </div>
+
+        {filteredCards.length === 0 ? (
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center">
+            <p className="text-gray-400">
+              {activeDeck
+                ? `Nenhum card no deck "${activeDeck.name}" ainda.`
+                : "Nenhum card ainda. Crie o primeiro!"}
+            </p>
+            <Link
+              to="/create"
+              className="text-indigo-400 hover:text-indigo-300 text-sm underline mt-2 inline-block"
+            >
+              Criar card agora →
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {filteredCards.map((card) => {
+              const cardDeck = deckMap[card.deckId] || decks[0];
+              return (
+                <div
+                  key={card.id}
+                  className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-start justify-between gap-4"
+                >
+                  {card.imageDataUrl && (
+                    <img
+                      src={card.imageDataUrl}
+                      alt="Imagem do card"
+                      className="w-16 h-16 rounded-lg object-cover border border-gray-700 flex-shrink-0"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-white font-medium truncate">
+                        {card.front}
+                      </p>
+                      {card.imageDataUrl && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 flex-shrink-0">
+                          Oclusão
+                        </span>
+                      )}
+                      {cardDeck && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-300 border border-gray-700 flex-shrink-0">
+                          {cardDeck.name}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-gray-400 text-sm truncate mt-1">
+                      {card.back}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
+                      <span>EF: {card.easeFactor ?? 2.5}</span>
+                      <span>Intervalo: {card.interval ?? 1}d</span>
+                      <span>Revisões: {card.repetitions ?? 0}</span>
+                      {decks.length > 1 && (
+                        <label className="flex items-center gap-1.5 text-gray-400">
+                          <span>Deck:</span>
+                          <select
+                            value={card.deckId || decks[0]?.id}
+                            onChange={(e) =>
+                              moveCardToDeck(card.id, e.target.value)
+                            }
+                            className="bg-gray-950 border border-gray-700 rounded-md px-2 py-0.5 text-xs text-gray-200 focus:outline-none focus:border-indigo-500"
+                          >
+                            {decks.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => deleteCard(card.id)}
+                    title="Excluir card"
+                    className="text-gray-600 hover:text-red-400 transition-colors text-lg flex-shrink-0"
+                  >
+                    ✕
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

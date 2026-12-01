@@ -1,0 +1,50 @@
+import { Link } from "react-router-dom";
+
+export default function Home() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-8 py-16 text-center">
+      <div>
+        <h1 className="text-5xl font-bold text-white mb-3">
+          Estude com <span className="text-indigo-400">inteligência</span>
+        </h1>
+        <p className="text-gray-400 text-lg max-w-lg mx-auto">
+          Studia Cards usa repetição espaçada pelo algoritmo SM-2. Crie cards
+          manualmente ou deixe a IA gerar para você.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full mt-4">
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+          <div className="text-3xl mb-3">🧠</div>
+          <h3 className="font-semibold text-white mb-1">Algoritmo SM-2</h3>
+          <p className="text-gray-400 text-sm">Intervalo adaptativo baseado no seu desempenho real.</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+          <div className="text-3xl mb-3">✨</div>
+          <h3 className="font-semibold text-white mb-1">IA Geradora</h3>
+          <p className="text-gray-400 text-sm">Cole um texto e a IA cria os flashcards automaticamente.</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+          <div className="text-3xl mb-3">📊</div>
+          <h3 className="font-semibold text-white mb-1">Progresso Visual</h3>
+          <p className="text-gray-400 text-sm">Acompanhe sua evolução com estatísticas detalhadas.</p>
+        </div>
+      </div>
+
+      <div className="flex gap-4">
+        <Link
+          to="/study"
+          className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3 rounded-xl transition-colors"
+        >
+          Estudar agora
+        </Link>
+        <Link
+          to="/create"
+          className="bg-gray-800 hover:bg-gray-700 text-white font-semibold px-8 py-3 rounded-xl transition-colors"
+        >
+          Criar cards
+        </Link>
+      </div>
+    </div>
+  );
+}

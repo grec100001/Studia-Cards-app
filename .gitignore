@@ -1,0 +1,15 @@
+# Dependências e build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Variáveis de ambiente (nunca commitar chaves!)
+.env
+.env.local
+.env.*.local
+
+# Logs e sistema
+*.log
+.DS_Store
+Thumbs.db
