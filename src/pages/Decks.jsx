@@ -79,7 +79,7 @@ export default function Decks() {
         <div>
           <h2 className="text-2xl font-bold text-white">Meus Decks</h2>
           <p className="text-sm text-gray-400 mt-1">
-            Organize seus flashcards em grupos personalizados.
+            Organize seus cards em grupos personalizados.
           </p>
         </div>
 

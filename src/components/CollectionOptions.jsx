@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState } from "react";
+import { useCards } from "../hooks/useCards";
+import { createAnkiExport, createCollectionBackup, createCsvExport, readCollectionBackup } from "../utils/collectionBackup";
+
+const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
+
+function downloadFile(content, type, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function CollectionOptions() {
+  const { cards, decks, importCollection } = useCards();
+  const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+  const fileInput = useRef(null);
+  const [importing, setImporting] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    function handleOutsidePointerDown(event) {
+      const menu = menuRef.current;
+      if (menu?.open && !menu.contains(event.target)) menu.open = false;
+    }
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+  }, []);
+
+  function exportBackup() {
+    downloadFile(createCollectionBackup({ cards, decks }), "application/json", "studia-cards-backup.json");
+  }
+
+  function exportText() {
+    downloadFile(createAnkiExport({ cards, decks }), "text/plain;charset=utf-8", "studia-cards.txt");
+  }
+
+  function exportCsv() {
+    downloadFile(createCsvExport({ cards, decks }), "text/csv;charset=utf-8", "studia-cards.csv");
+  }
+
+  async function importBackup(event) {
+    const file = event.currentTarget.files[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    setImporting(true);
+    setError("");
+    setMessage("");
+    try {
+      const { cards: addedCards, decks: addedDecks } = importCollection(readCollectionBackup(await file.text()));
+      setMessage(addedCards || addedDecks
+        ? `Importados: ${addedCards} card(s) e ${addedDecks} baralho(s).`
+        : "A cópia de segurança não tem cards ou baralhos novos.");
+    } catch (err) {
+      setError(err instanceof SyntaxError ? "Selecione uma cópia de segurança válida do Studia Cards (.json)." : err.message);
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  return (
+    <details
+      ref={menuRef}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") event.currentTarget.open = false;
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          event.currentTarget.open = false;
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !event.currentTarget.open) return;
+        event.currentTarget.open = false;
+        buttonRef.current?.focus();
+      }}
+      className="relative col-start-2 row-start-1 justify-self-end md:col-start-3"
+    >
+      <summary ref={buttonRef} className="cursor-pointer list-none rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800">
+        Opções <span aria-hidden="true">▾</span>
+      </summary>
+      <div className="absolute right-0 top-full z-20 w-64 pt-2">
+        <div className="space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 shadow-xl">
+          <p className="px-3 py-1 text-xs text-gray-400">
+            Salve seus cards e baralhos em um arquivo.
+          </p>
+          <button type="button" onClick={exportBackup} className={actionClass}>
+            Exportar cópia (.json)
+          </button>
+          <button type="button" onClick={exportText} disabled={!cards.length} className={actionClass}>
+            Exportar arquivo (.txt)
+          </button>
+          <button type="button" onClick={exportCsv} disabled={!cards.length} className={actionClass}>
+            Exportar arquivo (.csv)
+          </button>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={importing} className={actionClass}>
+            {importing ? "Importando…" : "Importar cópia (.json)"}
+          </button>
+          <input ref={fileInput} type="file" accept=".json,application/json" onChange={importBackup} hidden />
+          {message && <p role="status" className="px-3 py-1 text-xs text-green-300">{message}</p>}
+          {error && <p role="alert" className="px-3 py-1 text-xs text-red-300">{error}</p>}
+        </div>
+      </div>
+    </details>
+  );
+}

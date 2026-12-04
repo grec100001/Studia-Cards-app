@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
+import { createContext, createElement, useContext, useRef, useState } from "react";
+import { mergeCollections } from "../utils/collectionBackup";
 
+const COLLECTION_STORAGE_KEY = "flashcard-app-collection";
 const STORAGE_KEY = "flashcard-app-cards";
 const DECKS_STORAGE_KEY = "flashcard-app-decks";
 
@@ -35,23 +37,62 @@ function loadCards(fallbackDeckId) {
   }
 }
 
-export function useCards() {
-  const [decks, setDecks] = useState(() => loadDecks());
-  const [cards, setCards] = useState(() => loadCards(loadDecks()[0]?.id || DEFAULT_DECK_ID));
+const CardsContext = createContext(null);
 
-  useEffect(() => {
-    localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(decks));
-  }, [decks]);
+function loadCollection() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY));
+    if (Array.isArray(saved?.decks) && saved.decks.length && Array.isArray(saved.cards)) return saved;
+  } catch {
+    // Use the original storage format if the collection cannot be read.
+  }
+  const decks = loadDecks();
+  return { decks, cards: loadCards(decks[0].id) };
+}
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
-  }, [cards]);
+export function CardsProvider({ children }) {
+  const [collection, setCollection] = useState(loadCollection);
+  const [storageError, setStorageError] = useState(false);
+  const current = useRef(collection);
+  const { cards, decks } = collection;
 
-  function addCard(card) {
-    const fallbackDeckId = decks[0]?.id || DEFAULT_DECK_ID;
+  function saveCollection(next, requirePersistence = false) {
+    try {
+      localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(next));
+      setStorageError(false);
+    } catch {
+      if (requirePersistence) {
+        throw new Error("Não foi possível salvar a cópia neste navegador. Verifique o espaço disponível.");
+      }
+      setStorageError(true);
+    }
+    current.current = next;
+    setCollection(next);
+  }
+
+  function setCards(update) {
+    const data = current.current;
+    saveCollection({ ...data, cards: update(data.cards) });
+  }
+
+  function setDecks(update) {
+    const data = current.current;
+    saveCollection({ ...data, decks: update(data.decks) });
+  }
+
+  function importCollection(backup) {
+    const data = current.current;
+    const next = mergeCollections(data, backup);
+    const added = { cards: next.cards.length - data.cards.length, decks: next.decks.length - data.decks.length };
+    if (added.cards || added.decks) saveCollection(next, true);
+    return added;
+  }
+
+  function addCards(newCards) {
+    const fallbackDeckId = current.current.decks[0]?.id || DEFAULT_DECK_ID;
     setCards((prev) => [
       ...prev,
-      { ...card, deckId: card.deckId || fallbackDeckId },
+      ...newCards.map((card) => ({ ...card, deckId: card.deckId || fallbackDeckId })),
     ]);
   }
 
@@ -93,21 +134,24 @@ export function useCards() {
   }
 
   function deleteDeck(deckId) {
-    if (decks.length <= 1) return false;
-    const remaining = decks.filter((d) => d.id !== deckId);
+    const data = current.current;
+    if (data.decks.length <= 1) return false;
+    const remaining = data.decks.filter((deck) => deck.id !== deckId);
     const targetDeckId = remaining[0]?.id || DEFAULT_DECK_ID;
 
-    setDecks(remaining);
-    setCards((prev) =>
-      prev.map((c) => (c.deckId === deckId ? { ...c, deckId: targetDeckId } : c))
-    );
+    saveCollection({
+      decks: remaining,
+      cards: data.cards.map((card) => (card.deckId === deckId ? { ...card, deckId: targetDeckId } : card)),
+    });
     return true;
   }
 
-  return {
+  const value = {
     cards,
     decks,
-    addCard,
+    storageError,
+    importCollection,
+    addCards,
     updateCard,
     deleteCard,
     moveCardToDeck,
@@ -115,4 +159,9 @@ export function useCards() {
     renameDeck,
     deleteDeck,
   };
+  return createElement(CardsContext.Provider, { value }, children);
+}
+
+export function useCards() {
+  return useContext(CardsContext);
 }

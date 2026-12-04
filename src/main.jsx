@@ -4,6 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App.jsx";
 
+try {
+  localStorage.removeItem("studia-cards-gemini-key");
+} catch {
+  // O app também pode abrir em um navegador com o armazenamento bloqueado.
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter basename="/flashcard-app">

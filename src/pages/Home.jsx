@@ -22,7 +22,7 @@ export default function Home() {
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="text-3xl mb-3">✨</div>
           <h3 className="font-semibold text-white mb-1">IA Geradora</h3>
-          <p className="text-gray-400 text-sm">Cole um texto e a IA cria os flashcards automaticamente.</p>
+          <p className="text-gray-400 text-sm">Copie um prompt e gere cards no ChatGPT ou no Gemini.</p>
         </div>
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="text-3xl mb-3">📊</div>

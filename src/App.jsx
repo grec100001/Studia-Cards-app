@@ -1,3 +1,5 @@
+import CollectionOptions from "./components/CollectionOptions";
+import { CardsProvider, useCards } from "./hooks/useCards";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import Study from "./pages/Study";
@@ -23,20 +25,35 @@ function NavLink({ to, children }) {
 
 export default function App() {
   return (
+    <CardsProvider>
+      <AppContent />
+    </CardsProvider>
+  );
+}
+
+function AppContent() {
+  const { storageError } = useCards();
+  return (
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
-      <nav className="border-b border-gray-800 px-6 py-4 flex items-center gap-6">
+      <nav className="border-b border-gray-800 px-4 py-4 grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto] md:gap-6 md:px-6">
         <span className="text-xl font-bold text-indigo-400">⚡ Studia Cards</span>
-        <div className="flex gap-2">
+        <div className="col-span-2 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
           <NavLink to="/">Início</NavLink>
           <NavLink to="/decks">Meus Decks</NavLink>
           <NavLink to="/study">Estudar</NavLink>
           <NavLink to="/create">+ Criar Card</NavLink>
         </div>
+        <CollectionOptions />
       </nav>
 
       {/* Conteúdo */}
       <main className="flex-1 container mx-auto px-6 py-8 max-w-4xl">
+        {storageError && (
+          <p role="alert" className="mb-4 rounded-lg border border-amber-700 px-4 py-3 text-sm text-amber-200">
+            O navegador não conseguiu salvar as mudanças. Exporte uma cópia de segurança antes de fechar a página.
+          </p>
+        )}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/decks" element={<Decks />} />
@@ -47,7 +64,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="text-center text-gray-600 text-xs py-4">
-        Studia Cards — Repetição Espaçada com SM-2 • Feito com ⚡ Antigravity
+        Studia Cards — Repetição Espaçada com SM-2 • Desenvolvido por 3ºSG-FN EVANGELISTA
       </footer>
     </div>
   );
