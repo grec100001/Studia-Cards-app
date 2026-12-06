@@ -1,13 +1,13 @@
 import Papa from "papaparse";
 
-const FRONT_HEADERS = new Set(["frente", "front", "pergunta"]);
-const BACK_HEADERS = new Set(["verso", "back", "resposta"]);
+const FRONT_HEADERS = new Set(["frente", "front", "pergunta", "question", "termo", "term"]);
+const BACK_HEADERS = new Set(["verso", "back", "resposta", "answer", "definição", "definition"]);
 const DECK_HEADERS = new Set(["baralho", "deck"]);
 
 export function parseCardCsv(text) {
   const { data, errors } = Papa.parse(text, {
     skipEmptyLines: "greedy",
-    delimitersToGuess: [",", ";"],
+    delimitersToGuess: [",", ";", "\t"],
   });
 
   if (!data.length) throw new Error("O arquivo CSV está vazio.");

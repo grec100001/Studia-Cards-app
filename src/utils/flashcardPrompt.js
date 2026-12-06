@@ -158,7 +158,7 @@ export function parseFlashcardResponse(text, images = new Map(), imageAssignment
   }
 
   if (parsed?.format === "studia-cards") {
-    throw new Error("Para restaurar este arquivo, use Opções → Importar cópia.");
+    throw new Error("Para restaurar este arquivo, use Opções → Restaurar progresso.");
   }
 
   const cards = Array.isArray(parsed) ? parsed : [parsed];

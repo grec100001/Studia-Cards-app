@@ -1,25 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useCards } from "../hooks/useCards";
-import { createAnkiExport, createCollectionBackup, createCsvExport, readCollectionBackup } from "../utils/collectionBackup";
+import { createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
+import { downloadFile } from "../utils/downloadFile";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
-
-function downloadFile(content, type, filename) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export default function CollectionOptions() {
   const { cards, decks, importCollection } = useCards();
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
+  const panelRef = useRef(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -30,20 +21,32 @@ export default function CollectionOptions() {
       if (menu?.open && !menu.contains(event.target)) menu.open = false;
     }
 
+    function handlePointerMove(event) {
+      const menu = menuRef.current;
+      if (!menu?.open || event.pointerType !== "mouse" || menu.contains(event.target)) return;
+
+      // Include the space between the trigger and the wider dropdown.
+      const trigger = buttonRef.current.getBoundingClientRect();
+      const panel = panelRef.current.getBoundingClientRect();
+      if (event.clientX < Math.min(trigger.left, panel.left) ||
+          event.clientX > Math.max(trigger.right, panel.right) ||
+          event.clientY < trigger.top || event.clientY > panel.bottom) {
+        menu.open = false;
+      }
+    }
+
     document.addEventListener("pointerdown", handleOutsidePointerDown, true);
-    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("pointermove", handlePointerMove);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+      document.removeEventListener("pointermove", handlePointerMove);
+    };
   }, []);
 
   function exportBackup() {
+    setError("");
     downloadFile(createCollectionBackup({ cards, decks }), "application/json", "studia-cards-backup.json");
-  }
-
-  function exportText() {
-    downloadFile(createAnkiExport({ cards, decks }), "text/plain;charset=utf-8", "studia-cards.txt");
-  }
-
-  function exportCsv() {
-    downloadFile(createCsvExport({ cards, decks }), "text/csv;charset=utf-8", "studia-cards.csv");
+    setMessage("Download solicitado. Confira a pasta Downloads do navegador.");
   }
 
   async function importBackup(event) {
@@ -69,9 +72,6 @@ export default function CollectionOptions() {
   return (
     <details
       ref={menuRef}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") event.currentTarget.open = false;
-      }}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
           event.currentTarget.open = false;
@@ -87,23 +87,21 @@ export default function CollectionOptions() {
       <summary ref={buttonRef} className="cursor-pointer list-none rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800">
         Opções <span aria-hidden="true">▾</span>
       </summary>
-      <div className="absolute right-0 top-full z-20 w-64 pt-2">
+      <div ref={panelRef} className="absolute right-0 top-full z-20 w-64 pt-2">
         <div className="space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 shadow-xl">
-          <p className="px-3 py-1 text-xs text-gray-400">
-            Salve seus cards e baralhos em um arquivo.
+          <button type="button" onClick={exportBackup} aria-describedby="save-progress-help" className={actionClass}>
+            Salvar progresso (.json)
+          </button>
+          <p id="save-progress-help" className="px-3 pb-2 text-xs text-gray-400">
+            Baixa uma cópia com seus baralhos, cards, imagens e progresso de revisão.
           </p>
-          <button type="button" onClick={exportBackup} className={actionClass}>
-            Exportar cópia (.json)
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={importing}
+            aria-describedby="restore-progress-help" className={actionClass}>
+            {importing ? "Restaurando…" : "Restaurar progresso (.json)"}
           </button>
-          <button type="button" onClick={exportText} disabled={!cards.length} className={actionClass}>
-            Exportar arquivo (.txt)
-          </button>
-          <button type="button" onClick={exportCsv} disabled={!cards.length} className={actionClass}>
-            Exportar arquivo (.csv)
-          </button>
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={importing} className={actionClass}>
-            {importing ? "Importando…" : "Importar cópia (.json)"}
-          </button>
+          <p id="restore-progress-help" className="px-3 pb-2 text-xs text-gray-400">
+            Adiciona à coleção os baralhos e cards da cópia que ainda faltam, com o progresso salvo.
+          </p>
           <input ref={fileInput} type="file" accept=".json,application/json" onChange={importBackup} hidden />
           {message && <p role="status" className="px-3 py-1 text-xs text-green-300">{message}</p>}
           {error && <p role="alert" className="px-3 py-1 text-xs text-red-300">{error}</p>}

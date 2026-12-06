@@ -326,7 +326,7 @@ export default function CreateCard() {
       <div role="group" aria-label="Modo de criação" className="mb-6 grid w-full grid-cols-3 gap-2 rounded-xl bg-gray-900 p-1">
         {[
           { id: "manual", label: "Manual" },
-          { id: "ai", label: "ChatGPT e Gemini" },
+          { id: "ai", label: "IA" },
           { id: "import", label: "Importar cards" },
         ].map(({ id, label }) => (
           <button
@@ -556,7 +556,7 @@ export default function CreateCard() {
             </div>
             <input ref={cardFileInputRef} type="file" accept=".json,.csv,application/json,text/csv" onChange={handleImportFile} hidden />
             <p className="text-sm text-gray-400">
-              No CSV, use frente e verso nas duas primeiras colunas e inclua o baralho na terceira, se quiser. Para restaurar uma cópia com progresso, use Opções → Importar cópia.
+              No CSV, use frente e verso nas duas primeiras colunas e inclua o baralho na terceira, se quiser. Para restaurar uma cópia com progresso, use Opções → Restaurar progresso.
             </p>
           </div>
 
