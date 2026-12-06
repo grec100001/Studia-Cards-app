@@ -10,6 +10,7 @@ export default function CollectionOptions() {
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
+  const pointerCloseTimer = useRef(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -17,11 +18,17 @@ export default function CollectionOptions() {
   useEffect(() => {
     function handleOutsidePointerDown(event) {
       const menu = menuRef.current;
-      if (menu?.open && !menu.contains(event.target)) menu.open = false;
+      if (menu?.open && !menu.contains(event.target)) {
+        clearTimeout(pointerCloseTimer.current);
+        menu.open = false;
+      }
     }
 
     document.addEventListener("pointerdown", handleOutsidePointerDown, true);
-    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    return () => {
+      clearTimeout(pointerCloseTimer.current);
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    };
   }, []);
 
   function exportBackup() {
@@ -51,8 +58,13 @@ export default function CollectionOptions() {
   return (
     <details
       ref={menuRef}
+      onPointerEnter={() => clearTimeout(pointerCloseTimer.current)}
       onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") event.currentTarget.open = false;
+        const menu = event.currentTarget;
+        if (event.pointerType === "mouse" && menu.open) {
+          clearTimeout(pointerCloseTimer.current);
+          pointerCloseTimer.current = setTimeout(() => { menu.open = false; }, 350);
+        }
       }}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
