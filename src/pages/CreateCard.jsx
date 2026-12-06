@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import OccludedImage from "../components/OccludedImage";
+import PromptGuide from "../components/PromptGuide";
 import { useCards } from "../hooks/useCards";
 import { parseCardCsv } from "../utils/cardCsv";
 import { initCardSM2 } from "../utils/sm2";
@@ -26,12 +28,14 @@ export default function CreateCard() {
   const [customPrompt, setCustomPrompt] = useState(() => getStoredCustomPrompt());
   const [importText, setImportText] = useState("");
   const [draftCards, setDraftCards] = useState([]);
+  const [importImages, setImportImages] = useState(new Map());
   const [mode, setMode] = useState("manual");
   const [readingFile, setReadingFile] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState("");
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  const promptGuideRef = useRef(null);
   const promptInputRef = useRef(null);
   const cardFileInputRef = useRef(null);
   function showSuccess(msg) {
@@ -78,7 +82,7 @@ export default function CreateCard() {
   function previewCards(text, parse = parseFlashcardResponse) {
     setError("");
     try {
-      const cards = parse(text);
+      const cards = parse(text, importImages);
       setDraftCards(cards.map((card, index) => ({ ...card, tempId: index })));
     } catch (err) {
       setDraftCards([]);
@@ -102,6 +106,39 @@ export default function CreateCard() {
     } catch {
       setDraftCards([]);
       setError("Não foi possível ler o arquivo. Selecione-o novamente.");
+    } finally {
+      setReadingFile(false);
+    }
+  }
+
+  async function handleImportImages(event) {
+    const files = Array.from(event.currentTarget.files);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+
+    setReadingFile(true);
+    setError("");
+    try {
+      const images = new Map();
+      for (const file of files) {
+        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+          throw new Error(`Selecione "${file.name}" em PNG, JPEG, WebP ou GIF.`);
+        }
+        if (images.has(file.name)) {
+          throw new Error(`Selecione apenas um arquivo chamado "${file.name}".`);
+        }
+        const image = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error(`Não foi possível ler "${file.name}".`));
+          reader.readAsDataURL(file);
+        });
+        images.set(file.name, image);
+      }
+      setImportImages(images);
+      setDraftCards((cards) => cards.some((card) => card.imageDataUrl) ? [] : cards);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setReadingFile(false);
     }
@@ -139,6 +176,7 @@ export default function CreateCard() {
         deckId: deck.id,
         front: card.front.trim(),
         back: card.back.trim(),
+        ...(card.imageDataUrl && { imageDataUrl: card.imageDataUrl, occlusion: card.occlusion }),
         ...initCardSM2(),
       };
     });
@@ -153,10 +191,10 @@ export default function CreateCard() {
     setDraftCards([]);
     setImportText("");
     setSelectedFileName("");
+    setImportImages(new Map());
     showSuccess(`${valid.length} card${valid.length > 1 ? "s" : ""} salvo${valid.length > 1 ? "s" : ""} com sucesso!`);
   }
 
-  const isOcclusion = promptScript === "oclusao_imagem";
   const preparedPrompt = buildFlashcardPrompt({
     count: cardCount,
     difficulty,
@@ -168,6 +206,7 @@ export default function CreateCard() {
   return (
     <div className="max-w-2xl mx-auto">
       <h2 className="text-2xl font-bold text-white mb-6">Criar Card</h2>
+      <PromptGuide ref={promptGuideRef} />
 
       {/* Seleção de Deck */}
       <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6">
@@ -251,9 +290,11 @@ export default function CreateCard() {
             key={id}
             type="button"
             aria-pressed={mode === id}
+            aria-haspopup={id === "ai" ? "dialog" : undefined}
             onClick={() => {
               setMode(id);
               setError("");
+              if (id === "ai") promptGuideRef.current.showModal();
             }}
             className={`min-w-0 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:px-4 ${
               mode === id ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"
@@ -350,7 +391,7 @@ export default function CreateCard() {
           <div>
             <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
               <label htmlFor="prepared-prompt" className="block text-sm text-gray-400">
-                Texto, tema ou instruções para a IA
+                Prompt em Markdown
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 <select
@@ -374,6 +415,7 @@ export default function CreateCard() {
                     <button
                       key={level.id}
                       type="button"
+                      aria-pressed={difficulty === level.id}
                       onClick={() => setDifficulty(level.id)}
                       className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${
                         difficulty === level.id
@@ -414,7 +456,7 @@ export default function CreateCard() {
 
           <div className="space-y-3">
             <p className="text-sm text-gray-300">
-              Cole o prompt no ChatGPT ou Gemini. Depois, use Importar cards para salvar a resposta.
+              Cole o prompt na IA e anexe os PDFs, imagens ou capturas de tela da fonte. Depois, use Importar cards.
             </p>
             <div className="relative flex flex-wrap gap-2">
               <button
@@ -443,7 +485,7 @@ export default function CreateCard() {
                     role="tooltip"
                     className="pointer-events-none absolute left-0 top-full z-10 mt-1 w-max max-w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                   >
-                    Entre na sua conta no {name} para anexar PDFs e imagens à conversa.
+                    Entre na sua conta no {name}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa.
                   </span>
                 </div>
               ))}
@@ -476,6 +518,31 @@ export default function CreateCard() {
           </div>
 
           <div className="space-y-2">
+            <label htmlFor="occlusion-images" className="block text-sm font-medium text-white">
+              Imagens para oclusão (opcional)
+            </label>
+            <p id="occlusion-images-help" className="text-sm text-gray-400">
+              Selecione os arquivos de imagem entregues pela IA e mantenha os nomes indicados no JSON.
+              Depois, pré-visualize os cards para conferir as áreas ocultadas.
+            </p>
+            <input
+              id="occlusion-images"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              aria-describedby="occlusion-images-help"
+              multiple
+              disabled={readingFile}
+              onChange={handleImportImages}
+              className="block w-full text-sm text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-800 file:px-3 file:py-2 file:text-white"
+            />
+            {importImages.size > 0 && (
+              <p role="status" className="break-words text-sm text-gray-400">
+                Imagens selecionadas: {[...importImages.keys()].join(", ")}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <label htmlFor="card-json" className="block text-sm font-medium text-white">
               Ou cole o JSON dos cards
             </label>
@@ -492,9 +559,6 @@ export default function CreateCard() {
             >
               {readingFile ? "Lendo arquivo…" : "Pré-visualizar cards"}
             </button>
-            {isOcclusion && (
-              <p className="text-sm text-gray-400">Cards de oclusão são importados como texto, com frente e verso.</p>
-            )}
           </div>
 
           {draftCards.length > 0 && (
@@ -528,6 +592,9 @@ export default function CreateCard() {
                         Remover ✕
                       </button>
                     </div>
+                    {card.imageDataUrl && (
+                      <OccludedImage src={card.imageDataUrl} occlusion={card.occlusion} />
+                    )}
                     <textarea
                       rows={2}
                       value={card.front}
