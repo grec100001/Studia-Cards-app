@@ -23,9 +23,9 @@ export const DIFFICULTY_LEVELS = [
 
 export const CARD_COUNT_OPTIONS = [
   { value: "1", label: "1 card" },
-  { value: "3", label: "3 cards" },
   { value: "5", label: "5 cards" },
   { value: "10", label: "10 cards" },
+  { value: "20", label: "20 cards" },
   { value: "auto", label: "Automático" },
 ];
 
@@ -40,16 +40,22 @@ export const PROMPT_SCRIPTS = [
   {
     id: "extracao_total",
     label: "Extração Completa",
-    description: "Percorre a fonte por seção para cobrir fatos, números, etapas e exceções.",
-    instruction:
-      "Percorra a fonte por seção e confira a cobertura antes de responder. Inclua definições, fatos, valores com unidades, regras, etapas e exceções relevantes. Divida itens independentes em cards próprios e reúna repetições. Se houver um limite de cards, priorize os fatos essenciais e as exceções que mudam a aplicação de uma regra.",
+    description: "Aproveita todo o material, incluindo tabelas, figuras, exemplos e exceções. Use Automático para cobertura integral.",
+    instruction: [
+      "Leia o material inteiro, na ordem, de ponta a ponta. Antes de escrever, faça um inventário interno de todas as páginas, seções, tabelas, figuras e legendas.",
+      "Transforme cada informação estudável em um card independente. Inclua conceitos, fatos, datas, valores e unidades, relações, etapas, exemplos, condições, exceções e conteúdo que apareça apenas em tabelas, diagramas ou notas. Preserve o contexto necessário e elimine apenas duplicatas e conteúdo sem valor para estudo.",
+      "Ao final, confira o inventário seção por seção e complete as lacunas. Com quantidade automática, distribua os cards pelo material inteiro e use quantos forem necessários. Com quantidade fixa, percorra a fonte inteira antes de selecionar os pontos mais importantes e distribua os cards entre as seções relevantes.",
+    ].join("\n"),
   },
   {
     id: "oclusao_imagem",
     label: "Oclusão de Imagem",
-    description: "Oculta partes/rótulos de imagens ou capturas de tela na frente do card e revela no verso.",
-    instruction:
-      "Crie um card por região relevante da imagem, como um rótulo, valor ou estrutura. Delimite apenas a região que esconde a resposta e deixe o contexto visível. Na frente, dê uma pista que permita localizar a região sem revelar a resposta. No verso, registre o elemento ocultado. Use apenas regiões legíveis e evite caixas duplicadas.",
+    description: "Gera ou aproveita uma imagem real para esconder uma parte na frente e revelá-la no verso.",
+    instruction: [
+      "Use as imagens anexadas quando já houver um visual apropriado. Caso contrário, gere e entregue um arquivo de imagem real em PNG, JPEG ou WebP, como um diagrama anotado, baseado no material. Use a ferramenta de geração de imagens quando necessário.",
+      "Entregue a imagem como arquivo baixável. Uma descrição, um diagrama em texto, Markdown, SVG em código ou base64 no chat não serve. Se não conseguir entregar a imagem, peça ao usuário que forneça um arquivo visual e aguarde.",
+      "Use a imagem completa, sem desenhar a máscara nela. Crie um card por região relevante e legível. Coloque em front uma pista curta e em back a resposta que será revelada com a imagem. A pista e a resposta complementam o visual.",
+    ].join("\n"),
   },
   {
     id: "definicoes",
@@ -94,41 +100,55 @@ export function buildFlashcardPrompt({ count, difficulty, promptScript, customPr
   const script = PROMPT_SCRIPTS.find((item) => item.id === promptScript) ?? PROMPT_SCRIPTS[0];
   const level = DIFFICULTY_LEVELS.find((item) => item.id === difficulty) ?? DIFFICULTY_LEVELS[1];
   const isOcclusion = script.id === "oclusao_imagem";
-  const instruction = script.id === "custom" ? customPrompt.trim() : script.instruction;
+  const instruction = script.id === "custom"
+    ? customPrompt.trim()
+    : script.instruction.split("\n").map((line) => `- ${line}`).join("\n");
   const quantity = count === "auto"
     ? "Escolha a quantidade de cards conforme a densidade do material, evitando redundâncias."
     : count === "1" ? "Crie exatamente 1 card." : `Crie exatamente ${count} cards.`;
 
   const sections = [
+    "# Criação de cards para o Studia Cards",
     "Crie cards para estudo por repetição espaçada. Use o idioma do material, salvo indicação do usuário.",
-    instruction,
-    `${quantity} ${level.instruction}`,
+    instruction && `## Modelo — ${script.label}\n${instruction}`,
+    `## Quantidade e dificuldade\n- ${quantity}\n- ${level.instruction}`,
+    "## Material de referência\n- Use o texto, o tema ou os PDFs, imagens e capturas anexados à conversa. Quando houver fonte, baseie as respostas nela.\n- Se faltar material ou tema, peça que o usuário o envie. Se encontrar páginas ilegíveis ou ausentes, solicite-as antes de apresentar a extração como completa.",
   ];
 
-  if (isOcclusion) {
-    sections.push([
-      "Analise as imagens anexadas à conversa. Se nenhuma estiver disponível, peça que o usuário anexe uma.",
-      "Para cada card, informe imageIndex (0 para a primeira imagem, 1 para a segunda e assim por diante) e box_2d com 4 inteiros [ymin, xmin, ymax, xmax] entre 0 e 1000. Normalize y pela altura da imagem e x pela largura. Use uma caixa com largura e altura positivas.",
-    ].join("\n"));
-  } else {
-    sections.push(
-      "Use o texto, o tema ou os anexos fornecidos na conversa. Se nenhum estiver disponível, peça o material ou o tema antes de criar os cards. Quando houver fonte, baseie as respostas nela.",
-    );
-  }
+  const note = observation.trim();
+  if (note) sections.push(`## Observações do usuário\n${note}`);
 
   const example = isOcclusion
-    ? '[{"front":"Pergunta","back":"Resposta","imageIndex":0,"box_2d":[100,200,300,400]}]'
+    ? '[{"front":"Qual é a estrutura coberta?","back":"Núcleo","imageFile":"celula.png","box_2d":[100,200,300,400]}]'
     : '[{"front":"Pergunta","back":"Resposta"}]';
-  sections.push(
-    `Ao gerar os cards, responda somente com um array JSON válido. Use strings nos campos front e back e preserve os nomes dos campos. Formato:\n${example}`,
-  );
+  if (isOcclusion) {
+    sections.push([
+      "## Entrega da imagem e da oclusão",
+      "- Além do arquivo de imagem, entregue um JSON separado para importar. Use em `imageFile` o nome exato do arquivo baixável, com a extensão.",
+      "- Para cada card, inclua `box_2d` com quatro inteiros `[ymin, xmin, ymax, xmax]` de 0 a 1000, medidos na versão final da imagem. Normalize y pela altura e x pela largura. A caixa deve cobrir a resposta inteira e ter largura e altura positivas.",
+    ].join("\n"));
+  }
 
-  const note = observation.trim();
-  if (note) sections.push(`Observações do usuário:\n${note}`);
+  const output = isOcclusion
+    ? "Junto à imagem, forneça o array JSON em um arquivo .json ou em um único bloco de código json."
+    : "Forneça apenas o array JSON, em um arquivo .json ou em um único bloco de código json.";
+  sections.push(`## Formato dos cards\n${output} Use texto em \`front\` e \`back\` e mantenha os nomes dos campos.\n\n\`\`\`json\n${example}\n\`\`\``);
   return sections.filter(Boolean).join("\n\n");
 }
 
-export function parseFlashcardResponse(text) {
+function normalizeImageName(filename) {
+  return filename.trim().split(/[\\/]/).pop().normalize("NFC").toLowerCase();
+}
+
+export class MissingOcclusionImageError extends Error {
+  constructor(filename) {
+    super(filename ? `Selecione a imagem de referência para "${filename}".` : "Selecione as imagens na ordem indicada no JSON.");
+    this.filename = filename;
+    this.imageKey = filename ? normalizeImageName(filename) : undefined;
+  }
+}
+
+export function parseFlashcardResponse(text, images = new Map(), imageAssignments = new Map()) {
   const json = text.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? text.trim();
   let parsed;
   try {
@@ -149,8 +169,45 @@ export function parseFlashcardResponse(text) {
     throw new Error('O JSON deve conter cards com os campos "front" e "back" preenchidos.');
   }
 
-  return cards.map((item) => ({
-    front: item.front.trim(),
-    back: item.back.trim(),
-  }));
+  const selectedImages = [...images];
+  const referencedNames = new Set(cards
+    .filter((item) => typeof item.imageFile === "string" && item.imageFile.trim())
+    .map((item) => normalizeImageName(item.imageFile)));
+  const hasIndexedImages = cards.some((item) =>
+    item.imageIndex != null && !(typeof item.imageFile === "string" && item.imageFile.trim())
+  );
+
+  return cards.map((item, index) => {
+    const card = { front: item.front.trim(), back: item.back.trim() };
+    if (item.imageFile == null && item.box_2d == null && item.imageIndex == null) return card;
+
+    const filename = typeof item.imageFile === "string" ? item.imageFile.trim() : "";
+    const box = item.box_2d;
+    if (!filename && !Number.isInteger(item.imageIndex)) {
+      throw new Error(`Informe o nome do arquivo de imagem no card ${index + 1}.`);
+    }
+    if (!Array.isArray(box) || box.length !== 4 ||
+        !box.every((value) => Number.isInteger(value) && value >= 0 && value <= 1000) ||
+        box[0] >= box[2] || box[1] >= box[3]) {
+      throw new Error(`Confira as coordenadas de oclusão no card ${index + 1}.`);
+    }
+
+    let imageDataUrl;
+    if (filename) {
+      const key = normalizeImageName(filename);
+      const matches = selectedImages.filter(([name]) => normalizeImageName(name) === key);
+      imageDataUrl = images.get(imageAssignments.get(key)) ?? images.get(filename);
+      if (!imageDataUrl && matches.length === 1) imageDataUrl = matches[0][1];
+      if (!imageDataUrl && referencedNames.size === 1 && !hasIndexedImages && selectedImages.length === 1) {
+        imageDataUrl = selectedImages[0][1];
+      }
+      if (!imageDataUrl) throw new MissingOcclusionImageError(filename);
+    } else {
+      imageDataUrl = selectedImages[item.imageIndex]?.[1];
+      if (!imageDataUrl) throw new MissingOcclusionImageError();
+    }
+
+    const [ymin, xmin, ymax, xmax] = box;
+    return { ...card, imageDataUrl, occlusion: { ymin, xmin, ymax, xmax } };
+  });
 }
