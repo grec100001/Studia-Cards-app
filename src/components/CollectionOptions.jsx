@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCards } from "../hooks/useCards";
 import { createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 import { downloadFile } from "../utils/downloadFile";
+import { getTheme, saveTheme, THEMES } from "../utils/theme";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
 
@@ -11,6 +12,7 @@ export default function CollectionOptions() {
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
   const panelRef = useRef(null);
+  const [theme, setTheme] = useState(getTheme);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -102,6 +104,30 @@ export default function CollectionOptions() {
           <p id="restore-progress-help" className="px-3 pb-2 text-xs text-gray-400">
             Adiciona à coleção os baralhos e cards da cópia que ainda faltam, com o progresso salvo.
           </p>
+          <details className="border-t border-gray-800 pt-1">
+            <summary className={`flex cursor-pointer list-none items-center justify-between ${actionClass}`}>
+              Temas
+              <span className="text-xs text-gray-400">{THEMES.find(({ id }) => id === theme)?.label}</span>
+            </summary>
+            <fieldset aria-label="Tema do site" className="grid grid-cols-2 gap-1 px-2 pb-2">
+              {THEMES.map(({ id, label }) => (
+                <label key={id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-200 hover:bg-gray-800">
+                  <input
+                    type="radio"
+                    name="studia-theme"
+                    value={id}
+                    checked={theme === id}
+                    onChange={() => {
+                      saveTheme(id);
+                      setTheme(id);
+                    }}
+                    className="accent-indigo-500"
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          </details>
           <input ref={fileInput} type="file" accept=".json,application/json" onChange={importBackup} hidden />
           {message && <p role="status" className="px-3 py-1 text-xs text-green-300">{message}</p>}
           {error && <p role="alert" className="px-3 py-1 text-xs text-red-300">{error}</p>}

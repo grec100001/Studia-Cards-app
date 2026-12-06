@@ -46,7 +46,7 @@ const DailyNotice = forwardRef(function DailyNotice({ children, confirmationKey,
       <h3 id={titleId} className="text-lg font-semibold text-white">{title}</h3>
       {children}
       <div className="text-right">
-        <button type="button" onClick={confirmNotice} autoFocus className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+        <button type="button" onClick={confirmNotice} autoFocus className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">
           Entendi
         </button>
       </div>

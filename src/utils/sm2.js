@@ -20,7 +20,8 @@ export function calculateSM2(card, quality) {
 
   let { repetitions = 0, easeFactor = 2.5, interval = 1 } = card;
 
-  if (quality >= 3) {
+  const correct = quality >= 3;
+  if (correct) {
     // Resposta correta: avança no intervalo
     if (repetitions === 0) {
       interval = 1;
@@ -52,6 +53,8 @@ export function calculateSM2(card, quality) {
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
     lastReviewDate: new Date().toISOString(),
+    correctReviews: (card.correctReviews ?? 0) + Number(correct),
+    incorrectReviews: (card.incorrectReviews ?? 0) + Number(!correct),
   };
 }
 

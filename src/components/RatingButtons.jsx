@@ -15,7 +15,7 @@ export default function RatingButtons({ onRate }) {
           <button
             key={quality}
             onClick={() => onRate(quality)}
-            className={`${color} text-white font-medium px-5 py-2.5 rounded-xl transition-colors text-sm`}
+            className={`${color} text-on-accent font-medium px-5 py-2.5 rounded-xl transition-colors text-sm`}
           >
             {emoji} {label}
           </button>

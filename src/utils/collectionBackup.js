@@ -29,6 +29,9 @@ export function readCollectionBackup(text) {
         ["repetitions", "easeFactor", "interval"].some((field) =>
           card[field] != null && !Number.isFinite(card[field])
         ) ||
+        ["correctReviews", "incorrectReviews"].some((field) =>
+          card[field] != null && (!Number.isSafeInteger(card[field]) || card[field] < 0)
+        ) ||
         ["nextReviewDate", "lastReviewDate"].some((field) =>
           card[field] != null && (typeof card[field] !== "string" || !Number.isFinite(Date.parse(card[field])))
         ) ||

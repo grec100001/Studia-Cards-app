@@ -293,7 +293,7 @@ export default function CreateCard() {
               type="button"
               onClick={handleCreateInlineDeck}
               disabled={!newDeckName.trim()}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-lg"
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-on-accent text-sm font-medium px-4 py-2 rounded-lg"
             >
               Criar
             </button>
@@ -340,7 +340,7 @@ export default function CreateCard() {
               if (id === "ai") promptGuideRef.current.showIfNeeded();
             }}
             className={`min-w-0 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:px-4 ${
-              mode === id ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"
+              mode === id ? "bg-indigo-600 text-on-accent" : "text-gray-400 hover:text-white"
             }`}
           >
             {label}
@@ -373,7 +373,7 @@ export default function CreateCard() {
           <button
             onClick={handleManualSave}
             disabled={!front.trim() || !back.trim()}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold px-6 py-3 rounded-xl transition-colors"
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-on-accent font-semibold px-6 py-3 rounded-xl transition-colors"
           >
             Salvar Card
           </button>
@@ -404,7 +404,7 @@ export default function CreateCard() {
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
                     promptScript === script.id
-                      ? "bg-indigo-600 text-white border-indigo-500"
+                      ? "bg-indigo-600 text-on-accent border-indigo-500"
                       : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
                   }`}
                 >
@@ -462,7 +462,7 @@ export default function CreateCard() {
                       onClick={() => setDifficulty(level.id)}
                       className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${
                         difficulty === level.id
-                          ? "bg-indigo-600 text-white"
+                          ? "bg-indigo-600 text-on-accent"
                           : "text-gray-400 hover:text-white"
                       }`}
                     >
@@ -505,7 +505,7 @@ export default function CreateCard() {
               <button
                 type="button"
                 onClick={handleCopyPrompt}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg"
+                className="bg-indigo-600 hover:bg-indigo-500 text-on-accent font-semibold px-4 py-2 rounded-lg"
               >
                 Copiar prompt
               </button>
@@ -546,7 +546,7 @@ export default function CreateCard() {
                 onClick={() => cardFileInputRef.current?.click()}
                 disabled={readingFile}
                 aria-describedby="card-file-status"
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-40"
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500 disabled:opacity-40"
               >
                 Escolher arquivo
               </button>
@@ -576,7 +576,7 @@ export default function CreateCard() {
                 }}
                 disabled={readingFile}
                 aria-describedby="occlusion-images-help"
-                className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-40"
+                className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-orange-800 disabled:opacity-40"
               >
                 Procurar imagens
               </button>
@@ -626,7 +626,7 @@ export default function CreateCard() {
               type="button"
               onClick={() => previewCards(importText)}
               disabled={readingFile || !importText.trim()}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-semibold px-4 py-2 rounded-lg"
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-on-accent font-semibold px-4 py-2 rounded-lg"
             >
               {readingFile ? "Lendo arquivo…" : "Pré-visualizar cards"}
             </button>
@@ -688,7 +688,7 @@ export default function CreateCard() {
                 type="button"
                 onClick={handleSaveAllDrafts}
                 disabled={readingFile || !draftCards.some((card) => card.front.trim() && card.back.trim())}
-                className="w-full bg-green-600 hover:bg-green-500 disabled:opacity-40 text-white font-semibold px-6 py-3 rounded-xl transition-colors"
+                className="w-full bg-green-600 hover:bg-green-500 disabled:opacity-40 text-on-accent font-semibold px-6 py-3 rounded-xl transition-colors"
               >
                 ✅ Salvar {draftCards.length} card{draftCards.length > 1 ? "s" : ""} em Meus Decks
               </button>
