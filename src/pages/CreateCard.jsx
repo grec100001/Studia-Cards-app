@@ -556,7 +556,7 @@ export default function CreateCard() {
             </div>
             <input ref={cardFileInputRef} type="file" accept=".json,.csv,application/json,text/csv" onChange={handleImportFile} hidden />
             <p className="text-sm text-gray-400">
-              No CSV, use frente e verso nas duas primeiras colunas e inclua o baralho na terceira, se quiser. Para restaurar uma cópia com progresso, use Opções → Importar cópia.
+              No CSV, use frente e verso nas duas primeiras colunas e inclua o baralho na terceira, se quiser. Para restaurar uma cópia com progresso, use Opções → Restaurar progresso.
             </p>
           </div>
 

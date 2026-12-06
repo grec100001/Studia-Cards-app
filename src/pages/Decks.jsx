@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import DeckExportDialog from "../components/DeckExportDialog";
 import DeckImportDialog from "../components/DeckImportDialog";
 import { useCards } from "../hooks/useCards";
 import { getDueCards } from "../utils/sm2";
@@ -22,6 +23,7 @@ export default function Decks() {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [feedback, setFeedback] = useState("");
   const importDialogRef = useRef(null);
+  const exportDialogRef = useRef(null);
 
   function showFeedback(msg) {
     setFeedback(msg);
@@ -83,6 +85,7 @@ export default function Decks() {
           showFeedback(`Deck "${deck.name}" importado com ${count} ${count === 1 ? "card" : "cards"}!`);
         }}
       />
+      <DeckExportDialog dialogRef={exportDialogRef} activeDeckId={activeDeck?.id} />
       {/* Cabeçalho e criação manual de deck */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -100,6 +103,15 @@ export default function Decks() {
             className="rounded-xl border border-indigo-500 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-950"
           >
             Importar deck
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => exportDialogRef.current.showModal()}
+            disabled={!cards.length}
+            className="rounded-xl border border-indigo-500 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-950 disabled:opacity-40"
+          >
+            Exportar
           </button>
           <form onSubmit={handleCreateDeck} className="flex min-w-0 gap-2">
             <input
