@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import DeckImportDialog from "../components/DeckImportDialog";
 import { useCards } from "../hooks/useCards";
 import { getDueCards } from "../utils/sm2";
 
@@ -20,6 +21,7 @@ export default function Decks() {
   const [editingDeckName, setEditingDeckName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [feedback, setFeedback] = useState("");
+  const importDialogRef = useRef(null);
 
   function showFeedback(msg) {
     setFeedback(msg);
@@ -74,6 +76,13 @@ export default function Decks() {
 
   return (
     <div className="space-y-8">
+      <DeckImportDialog
+        dialogRef={importDialogRef}
+        onImport={(deck, count) => {
+          setSelectedDeckId(deck.id);
+          showFeedback(`Deck "${deck.name}" importado com ${count} ${count === 1 ? "card" : "cards"}!`);
+        }}
+      />
       {/* Cabeçalho e criação manual de deck */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -83,27 +92,37 @@ export default function Decks() {
           </p>
         </div>
 
-        <form onSubmit={handleCreateDeck} className="flex gap-2">
-          <input
-            type="text"
-            value={newDeckName}
-            onChange={(e) => setNewDeckName(e.target.value)}
-            placeholder="Nome do novo deck..."
-            maxLength={50}
-            className="bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 w-48 sm:w-56"
-          />
+        <div className="flex flex-wrap gap-2 sm:justify-end">
           <button
-            type="submit"
-            disabled={!newDeckName.trim()}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => importDialogRef.current.showModal()}
+            className="rounded-xl border border-indigo-500 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-950"
           >
-            + Novo Deck
+            Importar deck
           </button>
-        </form>
+          <form onSubmit={handleCreateDeck} className="flex min-w-0 gap-2">
+            <input
+              type="text"
+              value={newDeckName}
+              onChange={(e) => setNewDeckName(e.target.value)}
+              placeholder="Nome do novo deck..."
+              maxLength={50}
+              className="bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 min-w-0 w-40 sm:w-48"
+            />
+            <button
+              type="submit"
+              disabled={!newDeckName.trim()}
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+            >
+              + Novo Deck
+            </button>
+          </form>
+        </div>
       </div>
 
       {feedback && (
-        <div className="bg-green-900/30 border border-green-700/60 text-green-300 text-sm px-4 py-2.5 rounded-xl">
+        <div role="status" className="bg-green-900/30 border border-green-700/60 text-green-300 text-sm px-4 py-2.5 rounded-xl">
           {feedback}
         </div>
       )}
