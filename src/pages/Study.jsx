@@ -145,7 +145,7 @@ export default function Study() {
       ) : (
         <button
           onClick={() => setFlipped(true)}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-10 py-3 rounded-xl transition-colors"
+          className="bg-indigo-600 hover:bg-indigo-500 text-on-accent font-semibold px-10 py-3 rounded-xl transition-colors"
         >
           Ver resposta
         </button>

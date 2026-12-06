@@ -125,7 +125,7 @@ export default function Decks() {
             <button
               type="submit"
               disabled={!newDeckName.trim()}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-on-accent text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
             >
               + Novo Deck
             </button>
@@ -212,7 +212,7 @@ export default function Decks() {
                       type="button"
                       onClick={() => handleSaveRename(deck.id)}
                       disabled={!editingDeckName.trim()}
-                      className="text-xs bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-3 py-1 rounded-lg"
+                      className="text-xs bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-on-accent px-3 py-1 rounded-lg"
                     >
                       Salvar
                     </button>

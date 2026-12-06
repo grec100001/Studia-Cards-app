@@ -15,7 +15,7 @@ function NavLink({ to, children }) {
       to={to}
       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
         active
-          ? "bg-indigo-600 text-white"
+          ? "bg-indigo-600 text-on-accent"
           : "text-gray-400 hover:text-white hover:bg-gray-800"
       }`}
     >
@@ -66,8 +66,8 @@ function AppContent() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center text-gray-600 text-xs py-4">
-        Studia Cards — Repetição Espaçada com SM-2 • Desenvolvido por 3ºSG-FN EVANGELISTA
+      <footer className="text-center text-gray-600 text-[10px] py-4">
+        Studia Cards — Repetição Espaçada com SM-2 • Desenvolvido por Gabriel Richards Evangelista do Carmo
       </footer>
     </div>
   );

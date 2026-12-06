@@ -31,7 +31,7 @@ export default function OccludedImage({ src, occlusion, revealed = false, maxHei
       {boxStyle && !revealed && (
         <div
           style={boxStyle}
-          className="absolute bg-amber-400 border-2 border-amber-200 rounded shadow-md flex items-center justify-center text-gray-950 font-bold text-xs select-none"
+          className="absolute bg-amber-400 border-2 border-amber-200 rounded shadow-md flex items-center justify-center text-black font-bold text-xs select-none"
           title="Área ocultada para revisão"
         >
           ?

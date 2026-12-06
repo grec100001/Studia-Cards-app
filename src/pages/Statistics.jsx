@@ -4,6 +4,7 @@ import { getDueCards } from "../utils/sm2";
 
 const number = new Intl.NumberFormat("pt-BR");
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent" });
+const accuracyPercent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 
 function getProgress(cards) {
   const today = new Date().toDateString();
@@ -11,11 +12,15 @@ function getProgress(cards) {
   let learning = 0;
   let established = 0;
   let reviewedToday = 0;
+  let correct = 0;
+  let incorrect = 0;
 
   for (const card of cards) {
     const lastReview = card.lastReviewDate ? new Date(card.lastReviewDate) : null;
     const hasReview = Number.isFinite(lastReview?.getTime());
     const repetitions = card.repetitions ?? 0;
+    correct += card.correctReviews ?? 0;
+    incorrect += card.incorrectReviews ?? 0;
 
     if (lastReview?.toDateString() === today) reviewedToday += 1;
 
@@ -28,7 +33,7 @@ function getProgress(cards) {
     }
   }
 
-  return { newCount, learning, established, reviewedToday };
+  return { newCount, learning, established, reviewedToday, correct, incorrect };
 }
 
 export default function Statistics() {
@@ -37,13 +42,18 @@ export default function Statistics() {
   const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
   const scopedCards = selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards;
   const total = scopedCards.length;
-  const { newCount, learning, established, reviewedToday } = getProgress(scopedCards);
+  const { newCount, learning, established, reviewedToday, correct, incorrect } = getProgress(scopedCards);
+  const responses = correct + incorrect;
+  const accuracy = responses > 0 ? correct / responses : null;
+  const accuracyColor = accuracy < 0.5 ? "bg-red-500" : accuracy < 0.7 ? "bg-orange-500" : "bg-emerald-500";
   const reviewed = learning + established;
   const metrics = [
     { label: "Total de cards", value: total },
     { label: "Cards já revisados", value: reviewed },
     { label: "Na fila agora", value: getDueCards(scopedCards).length },
     { label: "Cards revisados hoje", value: reviewedToday },
+    { label: "Acertos", value: correct },
+    { label: "Erros", value: incorrect },
   ];
   const stages = [
     { label: "Novos", count: newCount, color: "bg-slate-400", detail: "Primeira revisão pendente" },
@@ -84,7 +94,7 @@ export default function Statistics() {
         </div>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {metrics.map(({ label, value }) => (
               <div key={label} className="rounded-xl border border-gray-800 bg-gray-900 p-4">
                 <dt className="text-sm text-gray-400">{label}</dt>
@@ -92,6 +102,33 @@ export default function Statistics() {
               </div>
             ))}
           </dl>
+
+          <section aria-labelledby="accuracy-label" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">
+              <h3 id="accuracy-label" className="font-semibold text-white">Porcentagem de acertos</h3>
+              {accuracy !== null && (
+                <span className="text-lg font-semibold tabular-nums text-white">{accuracyPercent.format(accuracy)}</span>
+              )}
+            </div>
+            {accuracy === null ? (
+              <p className="text-sm text-gray-400">Nenhuma resposta registrada para calcular a porcentagem.</p>
+            ) : (
+              <div
+                role="meter"
+                aria-labelledby="accuracy-label"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={accuracy * 100}
+                aria-valuetext={accuracyPercent.format(accuracy)}
+                className="h-3 overflow-hidden rounded-full bg-gray-800"
+              >
+                <div className={`h-full ${accuracyColor}`} style={{ width: `${accuracy * 100}%` }} />
+              </div>
+            )}
+            <p className="mt-3 text-sm text-gray-400">
+              Nas avaliações, “Ok”, “Fácil” e “Fácil demais” contam como acertos. “Difícil” e “Errei” contam como erros.
+            </p>
+          </section>
 
           <section aria-labelledby="study-progress" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-1">

@@ -125,7 +125,7 @@ export default function DeckImportDialog({ dialogRef, onImport }) {
             Cancelar
           </button>
           <button type="submit" disabled={busy}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500 disabled:opacity-50">
             {busy ? "Importando…" : "Importar deck"}
           </button>
         </div>
