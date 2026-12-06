@@ -66,8 +66,8 @@ function AppContent() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center text-gray-600 text-xs py-4">
-        Studia Cards — Repetição Espaçada com SM-2 • Desenvolvido por 3ºSG-FN EVANGELISTA
+      <footer className="text-center text-gray-600 text-[10px] py-4">
+        Studia Cards — Repetição Espaçada com SM-2 • Desenvolvido por Gabriel Richards Evangelista do Carmo
       </footer>
     </div>
   );
