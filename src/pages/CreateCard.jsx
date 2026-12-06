@@ -326,7 +326,7 @@ export default function CreateCard() {
       <div role="group" aria-label="Modo de criação" className="mb-6 grid w-full grid-cols-3 gap-2 rounded-xl bg-gray-900 p-1">
         {[
           { id: "manual", label: "Manual" },
-          { id: "ai", label: "ChatGPT e Gemini" },
+          { id: "ai", label: "IA" },
           { id: "import", label: "Importar cards" },
         ].map(({ id, label }) => (
           <button

@@ -10,7 +10,7 @@ export default function CollectionOptions() {
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
-  const pointerCloseTimer = useRef(null);
+  const panelRef = useRef(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -18,21 +18,35 @@ export default function CollectionOptions() {
   useEffect(() => {
     function handleOutsidePointerDown(event) {
       const menu = menuRef.current;
-      if (menu?.open && !menu.contains(event.target)) {
-        clearTimeout(pointerCloseTimer.current);
+      if (menu?.open && !menu.contains(event.target)) menu.open = false;
+    }
+
+    function handlePointerMove(event) {
+      const menu = menuRef.current;
+      if (!menu?.open || event.pointerType !== "mouse" || menu.contains(event.target)) return;
+
+      // Include the space between the trigger and the wider dropdown.
+      const trigger = buttonRef.current.getBoundingClientRect();
+      const panel = panelRef.current.getBoundingClientRect();
+      if (event.clientX < Math.min(trigger.left, panel.left) ||
+          event.clientX > Math.max(trigger.right, panel.right) ||
+          event.clientY < trigger.top || event.clientY > panel.bottom) {
         menu.open = false;
       }
     }
 
     document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("pointermove", handlePointerMove);
     return () => {
-      clearTimeout(pointerCloseTimer.current);
       document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+      document.removeEventListener("pointermove", handlePointerMove);
     };
   }, []);
 
   function exportBackup() {
+    setError("");
     downloadFile(createCollectionBackup({ cards, decks }), "application/json", "studia-cards-backup.json");
+    setMessage("Download solicitado. Confira a pasta Downloads do navegador.");
   }
 
   async function importBackup(event) {
@@ -58,14 +72,6 @@ export default function CollectionOptions() {
   return (
     <details
       ref={menuRef}
-      onPointerEnter={() => clearTimeout(pointerCloseTimer.current)}
-      onPointerLeave={(event) => {
-        const menu = event.currentTarget;
-        if (event.pointerType === "mouse" && menu.open) {
-          clearTimeout(pointerCloseTimer.current);
-          pointerCloseTimer.current = setTimeout(() => { menu.open = false; }, 350);
-        }
-      }}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
           event.currentTarget.open = false;
@@ -81,7 +87,7 @@ export default function CollectionOptions() {
       <summary ref={buttonRef} className="cursor-pointer list-none rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800">
         Opções <span aria-hidden="true">▾</span>
       </summary>
-      <div className="absolute right-0 top-full z-20 w-64 pt-2">
+      <div ref={panelRef} className="absolute right-0 top-full z-20 w-64 pt-2">
         <div className="space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 shadow-xl">
           <button type="button" onClick={exportBackup} aria-describedby="save-progress-help" className={actionClass}>
             Salvar progresso (.json)
