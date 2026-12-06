@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import OccludedImage from "../components/OccludedImage";
+import DailyNotice from "../components/DailyNotice";
 import PromptGuide from "../components/PromptGuide";
 import { useCards } from "../hooks/useCards";
 import { parseCardCsv } from "../utils/cardCsv";
@@ -39,6 +40,7 @@ export default function CreateCard() {
   const [successMessage, setSuccessMessage] = useState("");
 
   const promptGuideRef = useRef(null);
+  const imageGuideRef = useRef(null);
   const promptInputRef = useRef(null);
   const cardFileInputRef = useRef(null);
   const imageFileInputRef = useRef(null);
@@ -120,6 +122,10 @@ export default function CreateCard() {
     } finally {
       setReadingFile(false);
     }
+  }
+
+  function openImagePicker() {
+    imageFileInputRef.current.click();
   }
 
   async function handleImportImages(event) {
@@ -234,6 +240,16 @@ export default function CreateCard() {
     <div className="max-w-2xl mx-auto">
       <h2 className="text-2xl font-bold text-white mb-6">Criar Card</h2>
       <PromptGuide ref={promptGuideRef} />
+      <DailyNotice
+        ref={imageGuideRef}
+        confirmationKey="studia-cards-image-guide-confirmed"
+        title="Você pode editar os cards"
+        onConfirm={openImagePicker}
+      >
+        <p className="my-4 text-sm leading-relaxed">
+          Depois de pré-visualizar os cards, você pode editar as perguntas e respostas antes de salvar.
+        </p>
+      </DailyNotice>
 
       {/* Seleção de Deck */}
       <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6">
@@ -555,7 +571,9 @@ export default function CreateCard() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => imageFileInputRef.current.click()}
+                onClick={() => {
+                  if (!imageGuideRef.current.showIfNeeded()) openImagePicker();
+                }}
                 disabled={readingFile}
                 aria-describedby="occlusion-images-help"
                 className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-40"
