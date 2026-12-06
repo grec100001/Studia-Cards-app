@@ -9,7 +9,7 @@ export default function Home() {
         </h1>
         <p className="text-gray-400 text-lg max-w-lg mx-auto">
           Studia Cards usa repetição espaçada pelo algoritmo SM-2. Crie cards
-          manualmente ou deixe a IA gerar para você.
+          manualmente ou use modelos de prompt para gerar cards com IA.
         </p>
       </div>
 
@@ -21,8 +21,8 @@ export default function Home() {
         </div>
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="text-3xl mb-3">✨</div>
-          <h3 className="font-semibold text-white mb-1">IA Geradora</h3>
-          <p className="text-gray-400 text-sm">Copie um prompt e gere cards no ChatGPT ou no Gemini.</p>
+          <h3 className="font-semibold text-white mb-1">Gere cards com IA usando prompts prontos</h3>
+          <p className="text-gray-400 text-sm">Copie um prompt e gere cards na sua IA favorita.</p>
         </div>
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="text-3xl mb-3">📊</div>
