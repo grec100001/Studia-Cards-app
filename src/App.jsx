@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Study from "./pages/Study";
 import Decks from "./pages/Decks";
 import CreateCard from "./pages/CreateCard";
+import Statistics from "./pages/Statistics";
 
 function NavLink({ to, children }) {
   const { pathname } = useLocation();
@@ -43,6 +44,7 @@ function AppContent() {
           <NavLink to="/decks">Meus Decks</NavLink>
           <NavLink to="/study">Estudar</NavLink>
           <NavLink to="/create">+ Criar Card</NavLink>
+          <NavLink to="/stats/">Estatísticas</NavLink>
         </div>
         <CollectionOptions />
       </nav>
@@ -59,6 +61,7 @@ function AppContent() {
           <Route path="/decks" element={<Decks />} />
           <Route path="/study" element={<Study />} />
           <Route path="/create" element={<CreateCard />} />
+          <Route path="/stats" element={<Statistics />} />
         </Routes>
       </main>
 

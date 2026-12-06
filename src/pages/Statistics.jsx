@@ -1,0 +1,125 @@
+import { Link, useSearchParams } from "react-router-dom";
+import { useCards } from "../hooks/useCards";
+import { getDueCards } from "../utils/sm2";
+
+const number = new Intl.NumberFormat("pt-BR");
+const percent = new Intl.NumberFormat("pt-BR", { style: "percent" });
+
+function getProgress(cards) {
+  const today = new Date().toDateString();
+  let newCount = 0;
+  let learning = 0;
+  let established = 0;
+  let reviewedToday = 0;
+
+  for (const card of cards) {
+    const lastReview = card.lastReviewDate ? new Date(card.lastReviewDate) : null;
+    const hasReview = Number.isFinite(lastReview?.getTime());
+    const repetitions = card.repetitions ?? 0;
+
+    if (lastReview?.toDateString() === today) reviewedToday += 1;
+
+    if (repetitions >= 3) {
+      established += 1;
+    } else if (hasReview || repetitions > 0) {
+      learning += 1;
+    } else {
+      newCount += 1;
+    }
+  }
+
+  return { newCount, learning, established, reviewedToday };
+}
+
+export default function Statistics() {
+  const { cards, decks } = useCards();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
+  const scopedCards = selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards;
+  const total = scopedCards.length;
+  const { newCount, learning, established, reviewedToday } = getProgress(scopedCards);
+  const reviewed = learning + established;
+  const metrics = [
+    { label: "Total de cards", value: total },
+    { label: "Cards já revisados", value: reviewed },
+    { label: "Na fila agora", value: getDueCards(scopedCards).length },
+    { label: "Cards revisados hoje", value: reviewedToday },
+  ];
+  const stages = [
+    { label: "Novos", count: newCount, color: "bg-slate-400", detail: "Primeira revisão pendente" },
+    { label: "Em aprendizagem", count: learning, color: "bg-indigo-400", detail: "Menos de três revisões bem-sucedidas seguidas" },
+    { label: "Consolidados", count: established, color: "bg-teal-400", detail: "Três ou mais revisões bem-sucedidas seguidas" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-white">Estatísticas</h2>
+          <p className="mt-1 text-sm text-gray-400">
+            {selectedDeck ? `Desempenho em ${selectedDeck.name}` : "Desempenho em todos os baralhos"}
+          </p>
+        </div>
+        <label className="flex w-full flex-col gap-1.5 text-sm text-gray-300 sm:w-64">
+          Baralho
+          <select
+            value={selectedDeck?.id ?? ""}
+            onChange={(event) => setSearchParams(event.target.value ? { deck: event.target.value } : {})}
+            className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none"
+          >
+            <option value="">Visão geral</option>
+            {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+          </select>
+        </label>
+      </header>
+
+      {total === 0 ? (
+        <div className="rounded-xl border border-gray-800 bg-gray-900 p-6">
+          <p className="text-gray-300">
+            {selectedDeck ? "Este baralho ainda não tem cards." : "Você ainda não tem cards."}
+          </p>
+          <Link to="/create" className="mt-3 inline-block font-medium text-indigo-300 hover:underline">
+            Criar card
+          </Link>
+        </div>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {metrics.map(({ label, value }) => (
+              <div key={label} className="rounded-xl border border-gray-800 bg-gray-900 p-4">
+                <dt className="text-sm text-gray-400">{label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums text-white">{number.format(value)}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section aria-labelledby="study-progress" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-1">
+              <h3 id="study-progress" className="font-semibold text-white">Progresso de estudo</h3>
+              <p className="text-sm tabular-nums text-gray-300">{percent.format(reviewed / total)} dos cards já revisados</p>
+            </div>
+            <div aria-hidden="true" className="mb-4 flex h-3 overflow-hidden rounded-full bg-gray-800">
+              {stages.map(({ label, count, color }) => (
+                <div key={label} className={color} style={{ width: `${(count / total) * 100}%` }} />
+              ))}
+            </div>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {stages.map(({ label, count, color, detail }) => (
+                <div key={label}>
+                  <dt className="flex items-center gap-2 text-sm font-medium text-gray-200">
+                    <span aria-hidden="true" className={`size-2.5 rounded-full ${color}`} />
+                    {label}
+                  </dt>
+                  <dd className="mt-1 pl-[1.125rem] text-sm text-gray-400">
+                    <span className="font-semibold tabular-nums text-white">{number.format(count)}</span>
+                    <span className="block">{detail}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
