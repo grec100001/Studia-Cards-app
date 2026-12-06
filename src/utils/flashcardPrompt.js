@@ -136,7 +136,19 @@ export function buildFlashcardPrompt({ count, difficulty, promptScript, customPr
   return sections.filter(Boolean).join("\n\n");
 }
 
-export function parseFlashcardResponse(text, images = new Map()) {
+function normalizeImageName(filename) {
+  return filename.trim().split(/[\\/]/).pop().normalize("NFC").toLowerCase();
+}
+
+export class MissingOcclusionImageError extends Error {
+  constructor(filename) {
+    super(filename ? `Selecione a imagem de referência para "${filename}".` : "Selecione as imagens na ordem indicada no JSON.");
+    this.filename = filename;
+    this.imageKey = filename ? normalizeImageName(filename) : undefined;
+  }
+}
+
+export function parseFlashcardResponse(text, images = new Map(), imageAssignments = new Map()) {
   const json = text.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? text.trim();
   let parsed;
   try {
@@ -157,6 +169,14 @@ export function parseFlashcardResponse(text, images = new Map()) {
     throw new Error('O JSON deve conter cards com os campos "front" e "back" preenchidos.');
   }
 
+  const selectedImages = [...images];
+  const referencedNames = new Set(cards
+    .filter((item) => typeof item.imageFile === "string" && item.imageFile.trim())
+    .map((item) => normalizeImageName(item.imageFile)));
+  const hasIndexedImages = cards.some((item) =>
+    item.imageIndex != null && !(typeof item.imageFile === "string" && item.imageFile.trim())
+  );
+
   return cards.map((item, index) => {
     const card = { front: item.front.trim(), back: item.back.trim() };
     if (item.imageFile == null && item.box_2d == null && item.imageIndex == null) return card;
@@ -172,11 +192,19 @@ export function parseFlashcardResponse(text, images = new Map()) {
       throw new Error(`Confira as coordenadas de oclusão no card ${index + 1}.`);
     }
 
-    const imageDataUrl = filename ? images.get(filename) : [...images.values()][item.imageIndex];
-    if (!imageDataUrl) {
-      throw new Error(filename
-        ? `Selecione a imagem "${filename}" e tente novamente.`
-        : `Selecione as imagens na ordem do prompt. Falta a imagem do card ${index + 1}.`);
+    let imageDataUrl;
+    if (filename) {
+      const key = normalizeImageName(filename);
+      const matches = selectedImages.filter(([name]) => normalizeImageName(name) === key);
+      imageDataUrl = images.get(imageAssignments.get(key)) ?? images.get(filename);
+      if (!imageDataUrl && matches.length === 1) imageDataUrl = matches[0][1];
+      if (!imageDataUrl && referencedNames.size === 1 && !hasIndexedImages && selectedImages.length === 1) {
+        imageDataUrl = selectedImages[0][1];
+      }
+      if (!imageDataUrl) throw new MissingOcclusionImageError(filename);
+    } else {
+      imageDataUrl = selectedImages[item.imageIndex]?.[1];
+      if (!imageDataUrl) throw new MissingOcclusionImageError();
     }
 
     const [ymin, xmin, ymax, xmax] = box;
