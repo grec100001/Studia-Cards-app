@@ -16,14 +16,14 @@ import {
   setStoredCustomPrompt,
 } from "../utils/flashcardPrompt";
 
-export default function CreateCard() {
-  const { decks, addCards, createDeck, importCollection } = useCards();
+export default function CreateCard({ topic }) {
+  const { cards: collectionCards, decks, addCards, createDeck, importCollection } = useCards();
   const [selectedDeckId, setSelectedDeckId] = useState(() => decks[0]?.id || "geral");
   const [isCreatingDeck, setIsCreatingDeck] = useState(false);
   const [newDeckName, setNewDeckName] = useState("");
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
-  const [observation, setObservation] = useState("");
+  const [observation, setObservation] = useState(topic?.label || "");
   const [cardCount, setCardCount] = useState("5");
   const [difficulty, setDifficulty] = useState("medio");
   const [promptScript, setPromptScript] = useState("padrao");
@@ -54,6 +54,7 @@ export default function CreateCard() {
     addCards([{
       id: Date.now(),
       deckId: selectedDeckId,
+      ...(topic && { afnTopic: topic }),
       front: front.trim(),
       back: back.trim(),
       ...initCardSM2(),
@@ -205,6 +206,7 @@ export default function CreateCard() {
       return {
         id: crypto.randomUUID(),
         deckId: deck.id,
+        ...(topic && { afnTopic: topic }),
         front: card.front.trim(),
         back: card.back.trim(),
         ...(card.imageDataUrl && { imageDataUrl: card.imageDataUrl, occlusion: card.occlusion }),
@@ -239,6 +241,15 @@ export default function CreateCard() {
   return (
     <div className="max-w-2xl mx-auto">
       <h2 className="text-2xl font-bold text-white mb-6">Criar Card</h2>
+      {topic && (
+        <section className="mb-5 rounded-xl border border-indigo-500 p-4 break-words">
+          <p>Mapa AFN · {topic.label}</p>
+          <p className="text-sm my-2">Os cartões salvos aqui serão vinculados a este assunto.</p>
+          <a className="underline" href={"?" + new URLSearchParams({afn: topic.id, tema: topic.label, modo: "revisar"})}>
+            Revisar assunto ({collectionCards.filter(c => c.afnTopic?.id === topic.id || c.afnTopic?.id?.startsWith?.(topic.id + "~")).length})
+          </a>
+        </section>
+      )}
       <PromptGuide ref={promptGuideRef} />
       <DailyNotice
         ref={imageGuideRef}
