@@ -5,8 +5,11 @@ import FlashCard from "../components/FlashCard";
 import RatingButtons from "../components/RatingButtons";
 import { useCards } from "../hooks/useCards";
 
-export default function Study() {
-  const { cards, decks, updateCard } = useCards();
+export default function Study({ topic }) {
+  const { cards: allCards, decks, updateCard } = useCards();
+  const cards = topic ? allCards.filter(card => card.afnTopic?.id === topic.id ||
+    card.afnTopic?.id?.startsWith?.(topic.id + "~")) : allCards;
+  const createUrl = topic ? "/?" + new URLSearchParams({afn: topic.id, tema: topic.label}) : "/create";
   const [searchParams, setSearchParams] = useSearchParams();
   const initialDeck = searchParams.get("deck") || "all";
   const [selectedDeckId, setSelectedDeckId] = useState(() => {
@@ -34,8 +37,8 @@ export default function Study() {
   if (cards.length === 0) {
     return (
       <div className="text-center py-24">
-        <p className="text-gray-400 text-lg">Nenhum card criado ainda.</p>
-        <Link to="/create" className="text-indigo-400 underline mt-2 inline-block">
+        <p className="text-gray-400 text-lg">{topic ? "Sem cartões para " + topic.label : "Nenhum card criado ainda."}</p>
+        <Link to={createUrl} className="text-indigo-400 underline mt-2 inline-block">
           Criar meu primeiro card →
         </Link>
       </div>
@@ -48,7 +51,12 @@ export default function Study() {
       : cards.filter((c) => c.deckId === selectedDeckId);
   const dueCards = getDueCards(scopedCards);
 
-  const deckSelector = (
+  const deckSelector = topic ? (
+    <div className="text-center break-words">
+      <p>{topic.label}</p>
+      <Link className="underline" to={createUrl}>Criar outro cartão</Link>
+    </div>
+  ) : (
     <div className="flex items-center justify-center gap-2 flex-wrap">
       <label className="text-sm text-gray-400">Estudando:</label>
       <select
@@ -82,7 +90,7 @@ export default function Study() {
           <p className="text-gray-400 text-lg">
             Nenhum card no deck "{activeDeckName}" ainda.
           </p>
-          <Link to="/create" className="text-indigo-400 underline mt-2 inline-block">
+          <Link to={createUrl} className="text-indigo-400 underline mt-2 inline-block">
             Criar card para este deck →
           </Link>
         </div>

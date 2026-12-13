@@ -1,5 +1,5 @@
-import { createContext, createElement, useContext, useRef, useState } from "react";
-import { mergeCollections } from "../utils/collectionBackup";
+import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
+import { mergeCollections, createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 
 const COLLECTION_STORAGE_KEY = "flashcard-app-collection";
 const STORAGE_KEY = "flashcard-app-cards";
@@ -55,6 +55,18 @@ export function CardsProvider({ children }) {
   const [storageError, setStorageError] = useState(false);
   const current = useRef(collection);
   const { cards, decks } = collection;
+
+  // Map links may open a second tab. Keep both collections current.
+  useEffect(() => {
+    function refresh(event) {
+      if (event.key !== COLLECTION_STORAGE_KEY || !event.newValue || storageError) return;
+      const next = loadCollection();
+      current.current = next;
+      setCollection(next);
+    }
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [storageError]);
 
   function saveCollection(next, requirePersistence = false) {
     try {
@@ -164,4 +176,18 @@ export function CardsProvider({ children }) {
 
 export function useCards() {
   return useContext(CardsContext);
+}
+
+// Share the Google session with the map. The collection remains local by default.
+if (typeof window !== "undefined" && window.iniciarConta) {
+  window.iniciarConta({
+    app: "cards",
+    home: import.meta.env.BASE_URL,
+    snapshot: loadCollection,
+    describe: value => value.decks.length + " baralhos, " + value.cards.length + " cartões",
+    apply(value) {
+      const collection = readCollectionBackup(createCollectionBackup(value));
+      localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(collection));
+    },
+  });
 }

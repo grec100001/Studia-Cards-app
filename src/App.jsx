@@ -1,6 +1,7 @@
 import CollectionOptions from "./components/CollectionOptions";
 import { CardsProvider, useCards } from "./hooks/useCards";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { readTopic } from "./utils/afn";
 import Home from "./pages/Home";
 import Study from "./pages/Study";
 import Decks from "./pages/Decks";
@@ -33,6 +34,12 @@ export default function App() {
 }
 
 function AppContent() {
+  const { search } = useLocation();
+  const topic = readTopic(search);
+  const review = new URLSearchParams(search).get("modo") === "revisar";
+  const landing = !topic ? <Home /> : review
+    ? <Study key={topic.id} topic={topic} />
+    : <CreateCard key={topic.id} topic={topic} />;
   const { storageError } = useCards();
   return (
     <div className="min-h-screen flex flex-col">
@@ -57,7 +64,7 @@ function AppContent() {
           </p>
         )}
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={landing} />
           <Route path="/decks" element={<Decks />} />
           <Route path="/study" element={<Study />} />
           <Route path="/create" element={<CreateCard />} />

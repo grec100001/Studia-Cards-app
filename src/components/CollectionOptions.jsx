@@ -91,6 +91,7 @@ export default function CollectionOptions() {
       </summary>
       <div ref={panelRef} className="absolute right-0 top-full z-20 w-64 pt-2">
         <div className="space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 shadow-xl">
+          <button id="conta-afn" type="button" hidden className={actionClass}>Conta e sincronização</button>
           <button type="button" onClick={exportBackup} aria-describedby="save-progress-help" className={actionClass}>
             Salvar progresso (.json)
           </button>
