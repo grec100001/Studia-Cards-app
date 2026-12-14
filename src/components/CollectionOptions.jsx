@@ -72,7 +72,15 @@ export default function CollectionOptions() {
   }
 
   return (
-    <details
+    <div className="relative col-start-2 row-start-1 justify-self-end md:col-start-3">
+      <div className="flex flex-wrap justify-end items-center gap-2">
+        <div className="relative">
+          <button id="cards-account" type="button" hidden aria-haspopup="dialog" className="max-w-[30vw] truncate rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-on-accent md:max-w-[160px]">Login</button>
+          <div id="cards-menu" hidden className="absolute right-0 top-full z-30 mt-1 min-w-full rounded-xl border border-gray-700 bg-gray-950 p-1 shadow-xl">
+            <button id="cards-leave" type="button" className={actionClass}>Sair</button>
+          </div>
+        </div>
+    <details id="cards-options"
       ref={menuRef}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
@@ -91,7 +99,6 @@ export default function CollectionOptions() {
       </summary>
       <div ref={panelRef} className="absolute right-0 top-full z-20 w-64 pt-2">
         <div className="space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 shadow-xl">
-          <button id="conta-afn" type="button" hidden className={actionClass}>Conta e sincronização</button>
           <button type="button" onClick={exportBackup} aria-describedby="save-progress-help" className={actionClass}>
             Salvar progresso (.json)
           </button>
@@ -135,5 +142,14 @@ export default function CollectionOptions() {
         </div>
       </div>
     </details>
+      </div>
+      <button id="cards-sync" hidden type="button" className="mt-1 w-full text-right text-xs text-indigo-400 hover:underline" />
+      <dialog className="cards-dialog" id="cards-notice" aria-labelledby="cards-title">
+        <h2 id="cards-title">Salve sua coleção na nuvem</h2>
+        <p>Faça login para salvar seus baralhos, cartões e revisões automaticamente.</p>
+        <p>Em outro dispositivo, entre com a mesma conta, clique no status de sincronização e escolha <strong>Receber neste aparelho</strong>.</p>
+        <form method="dialog"><button type="submit">Entendi</button></form>
+      </dialog>
+    </div>
   );
 }
