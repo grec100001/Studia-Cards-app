@@ -72,6 +72,7 @@ export function CardsProvider({ children }) {
     try {
       localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(next));
       setStorageError(false);
+      window.dispatchEvent(new Event("studia-collection-saved"));
     } catch {
       if (requirePersistence) {
         throw new Error("Não foi possível salvar a cópia neste navegador. Verifique o espaço disponível.");
@@ -178,7 +179,7 @@ export function useCards() {
   return useContext(CardsContext);
 }
 
-// Share the Google session with the map. The collection remains local by default.
+// Keep Cards separate from the maps. Only sync the validated collection.
 if (typeof window !== "undefined" && window.iniciarConta) {
   window.iniciarConta({
     app: "cards",
