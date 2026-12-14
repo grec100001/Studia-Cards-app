@@ -1,12 +1,23 @@
-// Same origin and storage key on both GitHub Pages sites. Public settings only.
-const projetoAFN = { url: '', publishableKey: '' };
+const cardsProject = { url: 'https://inpgivqtczajzwblonfu.supabase.co', publishableKey: 'sb_publishable_uJQI16uBpsY6p3JkN0AVRw_108fYIxB' };
 
 async function iniciarConta({app, snapshot, apply, describe, home}) {
-  if (!projetoAFN.url || !projetoAFN.publishableKey) return;
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(projetoAFN.url) ||
-      !projetoAFN.publishableKey.startsWith('sb_publishable_')) return;
+  if (!cardsProject.url || !cardsProject.publishableKey) return;
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cardsProject.url) ||
+      !cardsProject.publishableKey.startsWith('sb_publishable_')) return;
+  if(!document.getElementById('cards-account')){
+    const observer=new MutationObserver(()=>{
+      if(document.getElementById('cards-account')){
+        observer.disconnect();
+        iniciarConta({app,snapshot,apply,describe,home});
+      }
+    });
+    observer.observe(document.getElementById('root'),{childList:true,subtree:true});
+    return;
+  }
   const panel = document.createElement('dialog');
   panel.style.cssText='margin:auto;padding:20px;max-width:min(440px,94vw);border-radius:14px;background:white;color:#152a31;line-height:1.5';
+  panel.className='cards-dialog';
+  panel.setAttribute('aria-label','Conta do Studia Cards');
   document.body.append(panel);
   const note=document.createElement('p');
   note.setAttribute('role','status');
@@ -14,7 +25,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     const b=document.createElement('button');
     b.type='button';
     b.textContent=label;
-    b.style.cssText='cursor:pointer;margin:6px 6px 6px 0;padding:8px 12px;background:#16534f;color:white;border-radius:8px';
+    b.style.cssText='cursor:pointer;margin:6px 6px 6px 0;padding:8px 12px;background:#4f46e5;color:white;border-radius:8px';
     b.onclick=async()=>{
       b.disabled=true;
       try {await action();}
@@ -24,18 +35,108 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     return b;
   }
   const close=button('Fechar',()=>panel.close());
+  const returning=new URLSearchParams(location.search).has('code');
   const script=document.createElement('script');
   script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.js';
   script.crossOrigin='anonymous';
   script.integrity='sha384-g8TQpKstPpyDTjwOLNQvGR++9KAGGvtxWv+P5XmDd3QZQx1jie8r1hx0gVpD+cdb';
   const ready=new Promise(resolve=>{
-    script.onload=()=>resolve(window.supabase.createClient(projetoAFN.url,projetoAFN.publishableKey,{
-      auth:{storageKey:'afn-studia-auth-v1',flowType:'pkce'}
+    script.onload=()=>resolve(window.supabase.createClient(cardsProject.url,cardsProject.publishableKey,{
+      auth:{storageKey:'studia-cards-auth-v1',flowType:'pkce'}
     }));
     script.onerror=()=>resolve(null);
   });
   document.head.append(script);
   const checkedResult=({data,error})=>{if(error)throw error;return data};
+  const status=document.getElementById('cards-sync');
+  const account=document.getElementById('cards-account');
+  const baseKey='cards-sync-base:'+app;
+  let active=null, busy=false, queued=false, last='', retry=0;
+  const empty=data=>!data.cards.length && data.decks.length===1 && data.decks[0].id==='geral' && data.decks[0].name==='Geral';
+  // PostgreSQL jsonb can reorder the properties of each card.
+  const encode=data=>JSON.stringify(data,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
+  function show(message){
+    const footer=document.getElementById('cards-saved');
+    if(footer)footer.textContent=active?message:'Coleção salva neste navegador';
+    if(status && status.textContent!==message)status.textContent=message;
+  }
+  function remember(uid,revision,data){
+    localStorage.setItem(baseKey,JSON.stringify({uid,revision}));
+    last=encode(data);
+    retry=0;
+    show(encode(snapshot())===last?'Salvo na nuvem':'Envio pendente · nova tentativa automática');
+  }
+  function conflict(){
+    retry=Infinity;
+    show('Sincronização pausada · comparar versões');
+  }
+  async function save(db){
+    const uid=active;
+    if(!uid || Date.now()<retry)return;
+    if(busy){queued=true;return;}
+    busy=true;
+    try {
+      const data=snapshot(), encoded=encode(data);
+      if(encoded===last){
+        if(status.textContent==='Salvando…'||status.textContent.startsWith('Envio pendente')){
+          show(!empty(data)?'Salvo na nuvem':'Salvamento automático ativo');
+        }
+        return;
+      }
+      const base=JSON.parse(localStorage.getItem(baseKey)||'null');
+      if(base && base.uid!==uid)return conflict();
+      show('Salvando…');
+      const remote=checkedResult(await db.from('estudos_afn').select('payload,revision')
+        .eq('owner',uid).eq('app',app).maybeSingle());
+      if(active!==uid || encode(snapshot())!==encoded)return;
+      if(remote && encode(remote.payload)===encoded){
+        remember(uid,remote.revision,data);
+        return;
+      }
+      if((remote?.revision??0)!==(base?.revision??0) || (remote && empty(data)))return conflict();
+      if(!remote && empty(data)){
+        last=encoded;
+        show('Salvamento automático ativo');
+        return;
+      }
+      if(checkedResult(await db.auth.getSession()).session?.user.id!==uid ||
+         active!==uid || encode(snapshot())!==encoded)return;
+      const table=db.from('estudos_afn');
+      const change=remote?table.update({payload:data,revision:remote.revision+1})
+        .eq('owner',uid).eq('app',app).eq('revision',remote.revision)
+        :table.insert({owner:uid,app,payload:data});
+      const saved=checkedResult(await change.select('revision').single());
+      if(active===uid)remember(uid,saved.revision,data);
+    } catch {
+      if(active===uid){
+        retry=Date.now()+15000;
+        show('Envio pendente · nova tentativa automática');
+      }
+    } finally {
+      busy=false;
+      if(queued){queued=false;setTimeout(()=>save(db),200);}
+    }
+  }
+  ready.then(db=>{
+    if(!db)return;
+    let timer;
+    function schedule(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>save(db),600);
+    }
+    window.addEventListener('studia-collection-saved',()=>{
+      if(active && retry!==Infinity){show('Salvando…');schedule();}
+    });
+    window.addEventListener('storage',e=>{if(e.key==='flashcard-app-collection')schedule();});
+    document.addEventListener('visibilitychange',()=>save(db));
+    window.addEventListener('online',()=>{if(retry!==Infinity)retry=0; schedule();});
+    setInterval(()=>{if(active && retry>0 && retry!==Infinity && !document.hidden)save(db);},4000);
+    if(status){
+      status.title='Ver detalhes da sincronização';
+      status.onclick=showDetails;
+    }
+  });
   async function open(){
     panel.replaceChildren(note,close);
     if(!panel.open)panel.showModal();
@@ -44,11 +145,11 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
     const session=checkedResult(await db.auth.getSession()).session;
     if(!session){
-      note.textContent='Use a mesma conta nos dois aplicativos. O envio dos dados é opcional.';
+      note.textContent='Ao entrar, seus baralhos, cartões, imagens e revisões serão salvos automaticamente na sua conta.';
       panel.prepend(button('Entrar com Google',async()=>{
         const redirectTo=new URL(home,location.origin);
         if(location.pathname===redirectTo.pathname && location.search.includes('afn=')){
-          sessionStorage.setItem('afn-voltar',location.search);
+          sessionStorage.setItem('cards-voltar',location.search);
         }
         checkedResult(await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirectTo.href}}));
       }));
@@ -56,60 +157,138 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     }
     const uid=session.user.id;
     const label=session.user.email||'Conta Google';
-    const leave=button('Sair',async()=>{
-      checkedResult(await db.auth.signOut({scope:'local'}));
-      panel.replaceChildren(note,close);
-      note.textContent='Sessão encerrada. A cópia local continua neste navegador.';
-    });
-    panel.prepend(leave);
+
     const query=()=>db.from('estudos_afn').select('payload,revision').eq('owner',uid).eq('app',app).maybeSingle();
     const remote=checkedResult(await query());
     const local=snapshot();
-    note.textContent=label+' · Neste navegador: '+describe(local)+'. Nuvem: '+
-      (remote?describe(remote.payload):'sem cópia')+'. Sair mantém os dados locais neste aparelho.';
+    if(active!==uid || !panel.open)return;
+    const info=document.createElement('div');
+    info.className='cards-info';
+    function summary(title,data){
+      const box=document.createElement('section');
+      const heading=document.createElement('h3');
+      heading.textContent=title;
+      box.append(heading);
+      if(!data)box.append('Sem cópia');
+      else {
+        for(const [name,total] of [['Baralhos',data.decks.length],['Cartões',data.cards.length]]){
+          const row=document.createElement('div'), value=document.createElement('strong');
+          value.textContent=String(total);
+          row.append(name,value);
+          box.append(row);
+        }
+      }
+      info.append(box);
+    }
+    summary('Neste aparelho',local);
+    summary('Na nuvem',remote?.payload);
+    const hint=document.createElement('small');
+    hint.textContent='A coleção inclui os cartões, as imagens anexadas e o histórico de revisão.';
+    info.append(hint);
+    panel.prepend(info);
+    note.textContent=retry===Infinity?'Escolha qual versão manter.':status.textContent;
     const unchanged=async()=>{
       if(checkedResult(await db.auth.getSession()).session?.user.id!==uid ||
-         JSON.stringify(snapshot())!==JSON.stringify(local))throw Error('Atualize a comparação');
+         encode(snapshot())!==encode(local))throw Error('Atualize a comparação');
     };
-    const send=button('Enviar para a nuvem',async()=>{
+    const send=button('Manter versão deste aparelho',async()=>{
       if(!confirm('Enviar '+describe(local)+' para '+label+'? '+(remote?'Isso substitui a cópia na nuvem.':'')))return;
       await unchanged();
       const table=db.from('estudos_afn');
       const change=remote?table.update({payload:local,revision:remote.revision+1})
         .eq('owner',uid).eq('app',app).eq('revision',remote.revision)
         :table.insert({owner:uid,app,payload:local});
-      checkedResult(await change.select('revision').single());
+      const saved=checkedResult(await change.select('revision').single());
+      remember(uid,saved.revision,local);
       panel.replaceChildren(note,close);
-      note.textContent='Cópia enviada. No outro aparelho, abra Conta e escolha receber.';
+      note.textContent='Cópia enviada. No outro aparelho, clique no status de sincronização e escolha “Receber neste aparelho”.';
     });
-    panel.insertBefore(send,leave);
-    if(remote)panel.insertBefore(button('Receber neste aparelho',async()=>{
+    if(retry===Infinity)panel.insertBefore(send,close);
+    if(remote && encode(remote.payload)!==encode(local))panel.insertBefore(button('Receber neste aparelho',async()=>{
       if(!confirm('Substituir os dados locais deste aplicativo pelos da conta '+label+'? Uma cópia anterior ficará neste navegador.'))return;
       if(checkedResult(await query())?.revision!==remote.revision)throw Error('Versão alterada');
       await unchanged();
-      localStorage.setItem('afn-anterior-'+app,JSON.stringify(local));
+      localStorage.setItem('cards-anterior-'+app,encode(local));
       apply(remote.payload);
+      remember(uid,remote.revision,remote.payload);
       location.reload();
-    }),leave);
+    }),close);
   }
-  function bind(){
-    const trigger=document.getElementById('conta-afn');
-    if(!trigger)return;
-    trigger.hidden=false;
-    trigger.onclick=()=>{
-      trigger.closest('details')?.removeAttribute('open');
-      open().catch(()=>note.textContent='Não foi possível consultar a conta. Verifique o projeto e a conexão.');
-    };
+  const menu=document.getElementById('cards-menu');
+  const leave=document.getElementById('cards-leave');
+  function toggleMenu(visible){
+    menu.hidden=!visible;
+    if(active)account.setAttribute('aria-expanded',String(visible));
+    else account.removeAttribute('aria-expanded');
   }
-  bind();
-  new MutationObserver(bind).observe(document.body,{childList:true,subtree:true});
-  if(new URLSearchParams(location.search).has('code')){
-    const db=await ready;
-    if(db && (await db.auth.getSession()).data.session){
-      const search=sessionStorage.getItem('afn-voltar');
-      sessionStorage.removeItem('afn-voltar');
-      if(app==='cards' && search?.startsWith('?afn='))location.replace(home+search);
-      else document.getElementById('conta-afn')?.click();
+  function showDetails(){
+    toggleMenu(false);
+    open().catch(()=>note.textContent='Não foi possível consultar a conta. Verifique a conexão.');
+  }
+  account.hidden=false;
+  account.onclick=()=>{
+    document.getElementById('cards-options')?.removeAttribute('open');
+    if(active)toggleMenu(menu.hidden);
+    else showDetails();
+  };
+  document.addEventListener('click',e=>{
+    if(!menu.hidden && !account.parentElement.contains(e.target))toggleMenu(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !menu.hidden){toggleMenu(false);account.focus();}
+  });
+  account.parentElement.addEventListener('focusout',e=>{
+    if(e.relatedTarget && !account.parentElement.contains(e.relatedTarget))toggleMenu(false);
+  });
+  leave.onclick=async()=>{
+    leave.disabled=true;
+    try{
+      const db=await ready;
+      await save(db);
+      if((busy || encode(snapshot())!==last) &&
+        !confirm('Há alterações sem confirmação na nuvem. Sair e manter a cópia local neste navegador?'))return;
+      checkedResult(await db.auth.signOut({scope:'local'}));
+      toggleMenu(false);
+      account.focus();
+    }catch{show('Não foi possível sair. Tente novamente.');}
+    finally{leave.disabled=false;}
+  };
+  ready.then(db=>db?.auth.onAuthStateChange((event,session)=>{
+    const uid=session?.user.id||null;
+    if(uid && returning){
+      const search=sessionStorage.getItem('cards-voltar');
+      sessionStorage.removeItem('cards-voltar');
+      if(search?.startsWith('?afn='))location.replace(home+search);
     }
-  }
+    if(uid!==active){
+      active=uid;
+      toggleMenu(false);
+      if(panel.open)panel.close();
+      retry=0;
+      last='';
+      show(uid?'Verificando progresso…':'');
+      if(status)status.hidden=!uid;
+      if(uid)setTimeout(()=>save(db),0);
+    }
+    if(account){
+      const name=session?.user.user_metadata?.full_name?.trim().split(/\s+/)[0];
+      account.textContent=uid?(name||session.user.email?.split('@')[0]||'Conta').toLocaleUpperCase('pt-BR'):'Login';
+      account.title=uid?'Menu da conta':'Entrar com Google';
+      if(uid)account.removeAttribute('aria-haspopup');
+      else account.setAttribute('aria-haspopup','dialog');
+    }
+    const notice=document.getElementById('cards-notice');
+    if(!notice)return;
+    if(session){if(notice.open)notice.close();return;}
+    if(event!=='INITIAL_SESSION')return;
+    const now=new Date();
+    const today=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
+    const key='studia-cards:aviso-login';
+    try {
+      if(localStorage.getItem(key)===today)return;
+      localStorage.setItem(key,today);
+    } catch { return; }
+    if(!panel.open)notice.showModal();
+  }));
 }
+
