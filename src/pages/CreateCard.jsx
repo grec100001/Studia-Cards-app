@@ -231,6 +231,12 @@ export default function CreateCard({ topic }) {
   }
 
   const [detailSide, setDetailSide] = useState(null);
+  const focusOptions = [
+    { id: "question", label: "Foco na pergunta", description: "Pergunta detalhada e resposta curta" },
+    { id: null, label: "Neutro", description: "Segue o padrão do modelo" },
+    { id: "answer", label: "Foco na resposta", description: "Pergunta curta e resposta detalhada" },
+  ];
+  const focusIndex = focusOptions.findIndex(option => option.id === detailSide);
   const detailHint = detailSide === "question"
     ? "Faça uma pergunta mais detalhada, com contexto e sem revelar a resposta. Responda em poucas palavras."
     : detailSide === "answer"
@@ -490,20 +496,26 @@ export default function CreateCard({ topic }) {
                 </div>
               </div>
             </div>
-            <div role="group" aria-label="Detalhamento dos cards" className="mb-3 flex flex-wrap items-center gap-3">
-              {[["question", "Pergunta detalhada"], ["answer", "Resposta detalhada"]].map(([key, label]) => (
-                <button type="button" role="switch" key={key} aria-checked={detailSide === key}
-                  onClick={() => setDetailSide(current => current === key ? null : key)}
-                  className="flex items-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium">
-                  <span aria-hidden="true" className={`flex h-5 w-9 items-center rounded-full p-0.5 ${detailSide === key ? "justify-end bg-indigo-600" : "justify-start bg-gray-500"}`}>
-                    <span className="h-4 w-4 rounded-full bg-white" />
-                  </span>
-                  {label}
-                </button>
-              ))}
-              <span role="status" className="text-sm text-gray-400">
-                {detailSide === "question" ? "Resposta curta" : detailSide === "answer" ? "Pergunta curta" : "Tamanho padrão do modelo"}
-              </span>
+            <div className="mb-4 rounded-xl border border-gray-700 p-2">
+              <input type="range" min="0" max="2" step="1"
+                aria-label="Foco dos cards"
+                aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
+                value={focusIndex}
+                onChange={event => setDetailSide(focusOptions[Number(event.target.value)].id)}
+                className="mx-auto block h-8 cursor-pointer accent-indigo-500"
+                style={{width: "calc(66.6667% + 16px)"}}
+              />
+              <div className="grid grid-cols-3">
+                {focusOptions.map(({ id, label, description }) => (
+                  <button type="button" key={label} aria-pressed={detailSide === id}
+                    onClick={() => setDetailSide(id)}
+                    className={`rounded-lg px-1 py-2 text-center transition-colors ${detailSide === id
+                      ? "bg-indigo-600 text-on-accent" : "text-gray-300 hover:bg-gray-800"}`}>
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className="mt-1 block text-xs">{description}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="relative text-sm leading-5">
               <div aria-hidden="true" className="invisible min-h-60 whitespace-pre-wrap break-words border px-4 py-3">
