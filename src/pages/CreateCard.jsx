@@ -239,7 +239,7 @@ export default function CreateCard({ topic }) {
   });
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="w-full">
       <h2 className="text-2xl font-bold text-white mb-6">Criar Card</h2>
       {topic && (
         <section className="mb-5 rounded-xl border border-indigo-500 p-4 break-words">

@@ -64,7 +64,7 @@ function AppContent() {
       </nav>
 
       {/* Conteúdo */}
-      <main className="flex-1 container mx-auto px-6 py-8 max-w-4xl">
+      <main className="flex-1 w-full min-w-0 px-4 sm:px-8 md:px-[min(6vw,2cm)] py-8">
         {storageError && (
           <p role="alert" className="mb-4 rounded-lg border border-amber-700 px-4 py-3 text-sm text-amber-200">
             O navegador não conseguiu salvar as mudanças. Exporte uma cópia de segurança antes de fechar a página.
