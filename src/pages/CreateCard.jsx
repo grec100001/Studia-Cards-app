@@ -230,12 +230,19 @@ export default function CreateCard({ topic }) {
     showSuccess(`${valid.length} card${valid.length > 1 ? "s" : ""} salvo${valid.length > 1 ? "s" : ""} com sucesso!`);
   }
 
+  const [detailSide, setDetailSide] = useState(null);
+  const detailHint = detailSide === "question"
+    ? "Faça uma pergunta mais detalhada, com contexto e sem revelar a resposta. Responda em poucas palavras."
+    : detailSide === "answer"
+      ? "Faça uma pergunta curta e direta. Dê uma resposta mais detalhada, explicando o motivo em duas ou três frases."
+      : "";
+
   const preparedPrompt = buildFlashcardPrompt({
     count: cardCount,
     difficulty,
     promptScript,
     customPrompt,
-    observation,
+    observation: [detailHint, observation].filter(Boolean).join("\n"),
   });
 
   return (
@@ -452,7 +459,7 @@ export default function CreateCard({ topic }) {
                   value={cardCount}
                   onChange={(e) => setCardCount(e.target.value)}
                   aria-label="Quantidade de cards"
-                  className="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-indigo-500"
+                  className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-indigo-500"
                 >
                   {CARD_COUNT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -471,7 +478,7 @@ export default function CreateCard({ topic }) {
                       type="button"
                       aria-pressed={difficulty === level.id}
                       onClick={() => setDifficulty(level.id)}
-                      className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         difficulty === level.id
                           ? "bg-indigo-600 text-on-accent"
                           : "text-gray-400 hover:text-white"
@@ -482,6 +489,21 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
+            </div>
+            <div role="group" aria-label="Detalhamento dos cards" className="mb-3 flex flex-wrap items-center gap-3">
+              {[["question", "Pergunta detalhada"], ["answer", "Resposta detalhada"]].map(([key, label]) => (
+                <button type="button" role="switch" key={key} aria-checked={detailSide === key}
+                  onClick={() => setDetailSide(current => current === key ? null : key)}
+                  className="flex items-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium">
+                  <span aria-hidden="true" className={`flex h-5 w-9 items-center rounded-full p-0.5 ${detailSide === key ? "justify-end bg-indigo-600" : "justify-start bg-gray-500"}`}>
+                    <span className="h-4 w-4 rounded-full bg-white" />
+                  </span>
+                  {label}
+                </button>
+              ))}
+              <span role="status" className="text-sm text-gray-400">
+                {detailSide === "question" ? "Resposta curta" : detailSide === "answer" ? "Pergunta curta" : "Tamanho padrão do modelo"}
+              </span>
             </div>
             <div className="relative text-sm leading-5">
               <div aria-hidden="true" className="invisible min-h-60 whitespace-pre-wrap break-words border px-4 py-3">
