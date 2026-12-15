@@ -45,7 +45,10 @@ function AppContent() {
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
       <nav className="border-b border-gray-800 px-4 py-4 grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto] md:gap-6 md:px-6">
-        <span className="text-xl font-bold text-indigo-400">⚡ Studia Cards</span>
+        <span className="flex items-center gap-2 text-xl font-bold text-indigo-400">
+          <img src={import.meta.env.BASE_URL + "studia-mapa.png"} alt="" width={40} height={40} className="shrink-0" />
+          Studia Cards
+        </span>
         <div className="col-span-2 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
           <NavLink to="/">Início</NavLink>
           <NavLink to="/decks">Meus Decks</NavLink>
