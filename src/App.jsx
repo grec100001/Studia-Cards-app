@@ -44,15 +44,14 @@ function AppContent() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
-      <nav className="border-b border-gray-800 px-4 py-4 grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
-        <span className="block min-w-0">
-          <img
-            src={import.meta.env.BASE_URL + "studia-cards.webp"}
-            alt="Studia Cards"
-            width={840}
-            height={126}
-            className="block h-auto w-full max-w-[280px] md:w-[clamp(200px,22vw,280px)]"
-          />
+      <nav className="border-b border-gray-800 px-4 py-2 grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
+        <span className="relative block min-w-0 w-full max-w-[392px] md:w-[clamp(218px,calc(50vw_-_250px),392px)]">
+          <img src={import.meta.env.BASE_URL + "studia-fundo.webp"} alt="" width={1080} height={162} className="block w-full h-auto" />
+          <svg role="img" aria-label="Studia Cards" viewBox="0 0 164 32"
+            className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[164px]">
+            <text x="82" y="25" textAnchor="middle" textLength="159" lengthAdjust="spacingAndGlyphs"
+              fontFamily="Georgia, serif" fontWeight="bold" fontSize="28" fill="#071627">Studia Cards</text>
+          </svg>
         </span>
         <div className="col-span-2 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
           <NavLink to="/">Início</NavLink>
