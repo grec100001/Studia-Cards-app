@@ -455,8 +455,8 @@ export default function CreateCard({ topic }) {
               )}
             </div>
 
-            <div className="flex items-center gap-4 flex-wrap lg:flex-col lg:items-stretch lg:gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-4 flex-wrap lg:flex-col lg:items-stretch lg:gap-5">
+              <div className="flex items-center gap-2 flex-wrap lg:justify-center">
                 <select
                   value={cardCount}
                   onChange={(e) => setCardCount(e.target.value)}
@@ -491,7 +491,7 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
-              <div className="w-full max-w-md rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[320px] lg:order-first lg:w-full lg:min-w-0 lg:max-w-none lg:flex-none">
+              <div className="w-full max-w-md rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[320px] lg:order-first lg:w-full lg:min-w-0 lg:max-w-none lg:flex-none lg:py-2.5">
                 <input type="range" min="0" max="2" step="1"
                   aria-label="Foco dos cards"
                   aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
