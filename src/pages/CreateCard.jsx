@@ -456,10 +456,7 @@ export default function CreateCard({ topic }) {
 
           {/* Prompt preparado e observações */}
           <div>
-            <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-              <label htmlFor="prepared-prompt" className="block text-sm text-gray-400">
-                Prompt em Markdown
-              </label>
+            <div className="flex items-center gap-4 flex-wrap mb-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <select
                   value={cardCount}
@@ -495,28 +492,31 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
-            </div>
-            <div className="mb-4 rounded-xl border border-gray-700 p-2">
+              <div className="w-full max-w-sm rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[300px]">
               <input type="range" min="0" max="2" step="1"
                 aria-label="Foco dos cards"
                 aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
                 value={focusIndex}
                 onChange={event => setDetailSide(focusOptions[Number(event.target.value)].id)}
-                className="mx-auto block h-8 cursor-pointer accent-indigo-500"
+                className="mx-auto block h-5 cursor-pointer accent-indigo-500"
                 style={{width: "calc(66.6667% + 16px)"}}
               />
               <div className="grid grid-cols-3">
                 {focusOptions.map(({ id, label, description }) => (
                   <button type="button" key={label} aria-pressed={detailSide === id}
                     onClick={() => setDetailSide(id)}
-                    className={`rounded-lg px-1 py-2 text-center transition-colors ${detailSide === id
+                    className={`rounded-lg px-1 py-1 text-center transition-colors ${detailSide === id
                       ? "bg-indigo-600 text-on-accent" : "text-gray-300 hover:bg-gray-800"}`}>
-                    <span className="block text-sm font-semibold">{label}</span>
-                    <span className="mt-1 block text-xs">{description}</span>
+                    <span className="block text-xs font-semibold">{label}</span>
+                    <span className="block text-[10px] leading-tight">{description}</span>
                   </button>
                 ))}
               </div>
             </div>
+            </div>
+              <label htmlFor="prepared-prompt" className="mb-2 block text-sm text-gray-400">
+                Prompt em Markdown
+              </label>
             <div className="relative text-sm leading-5">
               <div aria-hidden="true" className="invisible min-h-60 whitespace-pre-wrap break-words border px-4 py-3">
                 {preparedPrompt}
