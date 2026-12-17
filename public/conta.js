@@ -58,7 +58,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
   function show(message){
     const footer=document.getElementById('cards-saved');
-    if(footer)footer.textContent=active?message:'Coleção salva neste navegador';
+    if(footer){footer.textContent='Coleção salva neste navegador'; footer.style.display=active?'none':'';}
     if(status && status.textContent!==message)status.textContent=message;
   }
   function remember(uid,revision,data){
@@ -183,7 +183,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     summary('Neste aparelho',local);
     summary('Na nuvem',remote?.payload);
     const hint=document.createElement('small');
-    hint.textContent='A coleção inclui os cartões, as imagens anexadas e o histórico de revisão.';
+    hint.textContent='A coleção inclui os cartões, as observações, as imagens anexadas e o histórico de revisão.';
     info.append(hint);
     panel.prepend(info);
     note.textContent=retry===Infinity?'Escolha qual versão manter.':status.textContent;

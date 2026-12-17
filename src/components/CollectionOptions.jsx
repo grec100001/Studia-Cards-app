@@ -7,7 +7,7 @@ import { getTheme, saveTheme, THEMES } from "../utils/theme";
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
 
 export default function CollectionOptions() {
-  const { cards, decks, importCollection } = useCards();
+  const { cards, decks, importCollection, storageError } = useCards();
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
@@ -103,7 +103,7 @@ export default function CollectionOptions() {
             Salvar progresso (.json)
           </button>
           <p id="save-progress-help" className="px-3 pb-2 text-xs text-gray-400">
-            Baixa uma cópia com seus baralhos, cards, imagens e progresso de revisão.
+            Baixa uma cópia com seus baralhos, cards, observações, imagens e progresso de revisão.
           </p>
           <button type="button" onClick={() => fileInput.current?.click()} disabled={importing}
             aria-describedby="restore-progress-help" className={actionClass}>
@@ -144,6 +144,7 @@ export default function CollectionOptions() {
     </details>
       </div>
       <button id="cards-sync" hidden type="button" className="mt-1 w-full text-right text-xs text-indigo-400 hover:underline" />
+      <p id="cards-saved" role="status" hidden={storageError} className="mt-1 text-right text-xs text-gray-400">Coleção salva neste navegador</p>
       <dialog className="cards-dialog" id="cards-notice" aria-labelledby="cards-title">
         <h2 id="cards-title">Salve sua coleção na nuvem</h2>
         <p>Faça login para salvar seus baralhos, cartões e revisões automaticamente.</p>

@@ -24,16 +24,21 @@ export default function RatingButtons({ onRate, card }) {
           </button>
         ))}
       </div>
-      <div className="w-full max-w-xl text-xs text-gray-400 leading-relaxed">
-        <p className="mb-1 font-medium">Como escolher sua avaliação:</p>
-        <ul className="space-y-1">
-          <li><strong>Errei:</strong> não lembrei; volta em 1 minuto.</li>
-          <li><strong>Difícil:</strong> só reconheci ao ver; volta em 10 minutos.</li>
-          <li><strong>Ok:</strong> acertei com esforço; na aprendizagem, revisão em 10 minutos; depois, em dias.</li>
-          <li><strong>Fácil:</strong> acertei sem dificuldade; avança para os intervalos em dias.</li>
-          <li><strong>Fácil demais:</strong> lembrei imediatamente; 4 dias ao sair da aprendizagem e maior facilidade futura.</li>
-        </ul>
-        <p className="mt-2">O prazo no botão de cada avaliação é calculado pelo histórico do cartão. As etapas curtas são inspiradas no Anki; os intervalos longos usam SM-2.</p>
+      <div className="w-full overflow-x-auto text-sm text-gray-400">
+        <table className="w-full text-left border-collapse">
+          <caption className="text-left font-medium mb-2">Como escolher sua avaliação</caption>
+          <thead><tr className="border-b border-gray-700">
+            <th scope="col" className="p-2">Botão</th><th scope="col" className="p-2">Descrição</th><th scope="col" className="p-2">Tempo de repetição</th>
+          </tr></thead>
+          <tbody>{ratings.map(({quality, label, emoji}, i) => (
+            <tr key={quality} className="border-b border-gray-800">
+              <th scope="row" className="p-2 font-medium">{emoji} {label}</th>
+              <td className="p-2">{["Não lembrei da resposta", "Só reconheci ao ver a resposta", "Acertei com esforço", "Acertei sem dificuldade", "Lembrei imediatamente"][i]}</td>
+              <td className="p-2 whitespace-nowrap">{card ? reviewIntervalLabel(card, quality) : "—"}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        <p className="mt-2 text-xs">Os prazos consideram o histórico do cartão: etapas curtas de aprendizagem e intervalos em dias pelo SM-2.</p>
       </div>
     </div>
   );

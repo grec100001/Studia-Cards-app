@@ -81,7 +81,6 @@ function AppContent() {
 
       {/* Footer */}
       <footer className="text-center text-gray-600 text-[10px] py-4">
-        <p id="cards-saved" role="status" className="mb-2 text-xs text-gray-400" hidden={storageError}>Coleção salva neste navegador</p>
         Studia Cards — Repetição Espaçada com SM-2 • 2026 • Desenvolvido por Gabriel Richards Evangelista do Carmo
       </footer>
     </div>

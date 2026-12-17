@@ -146,6 +146,8 @@ export default function Study({ topic }) {
         )}
       </div>
 
+      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(220px,300px)] gap-6 items-start">
+      <div className="min-w-0 flex flex-col items-center gap-6">
       <FlashCard
         card={currentCard}
         flipped={flipped}
@@ -162,6 +164,16 @@ export default function Study({ topic }) {
           Ver resposta
         </button>
       )}
+      </div>
+      <aside className="min-w-0 w-full rounded-xl border border-gray-700 bg-gray-900 p-4">
+        <label htmlFor="card-notes" className="block text-white font-semibold mb-2">Observações</label>
+        <textarea id="card-notes" key={currentCard.id} value={currentCard.notes ?? ""}
+          onChange={e => { setActiveId(currentCard.id); updateCard({...currentCard, notes: e.target.value}); }}
+          rows={7} placeholder="Anote dúvidas, exemplos ou dicas deste cartão..."
+          className="w-full resize-y rounded-lg border border-gray-700 bg-gray-950 p-3 text-sm text-white" />
+        <p className="text-xs text-gray-400 mt-2">Anotação individual do cartão, salva automaticamente na coleção.</p>
+      </aside>
+      </div>
     </div>
   );
 }
