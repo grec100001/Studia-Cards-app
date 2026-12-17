@@ -15,6 +15,8 @@ export default function ReviewNotifications() {
   const [now, setNow] = useState(Date.now);
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [test, setTest] = useState(false);
+  const pendingSound = useRef(false);
   const seen = useRef(new Set());
   const audio = useRef(null);
   const due = getDueCards(cards);
@@ -23,11 +25,12 @@ export default function ReviewNotifications() {
     const tick = () => setNow(Date.now());
     const timer = setInterval(tick, 1000);
     window.addEventListener("focus", tick);
-    return () => { clearInterval(timer); window.removeEventListener("focus", tick); audio.current?.close(); };
+    return () => { clearInterval(timer); window.removeEventListener("focus", tick);  };
   }, []);
   function beep() {
     const ctx = audio.current;
-    if (!ctx || ctx.state !== "running") return;
+    if (!ctx || ctx.state !== "running") { pendingSound.current = true; return; }
+    pendingSound.current = false;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.frequency.value = 660;
     gain.gain.setValueAtTime(0.07, ctx.currentTime);
@@ -36,15 +39,39 @@ export default function ReviewNotifications() {
     osc.start(); osc.stop(ctx.currentTime + 0.25);
   }
   useEffect(() => {
+    if (!settings.sound) return;
+    async function unlock() {
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!audio.current || audio.current.state === "closed") audio.current = new Audio();
+        await audio.current.resume();
+        if (pendingSound.current) beep();
+      } catch {}
+    }
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+  }, [settings.sound]);
+  useEffect(() => {
     const ids = JSON.parse(signature);
     const fresh = ids.some(id => !seen.current.has(id));
     seen.current = new Set(ids);
-    if (!ids.length) setNotice(false);
+    if (!ids.length && !test) setNotice(false);
     else if (fresh && settings.enabled) {
       setNotice(true);
       if (settings.sound) beep();
     }
   }, [signature, settings.enabled, settings.sound]);
+  async function testAlert() {
+    setOpen(false); setTest(true); setNotice(true);
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      if (!audio.current || audio.current.state === "closed") audio.current = new Audio();
+      await audio.current.resume(); beep();
+    } catch {}
+  }
   async function change(field, value) {
     const next = { ...settings, [field]: value };
     setSettings(next);
@@ -60,7 +87,7 @@ export default function ReviewNotifications() {
     }
   }
   const groups = decks.map(d => ({...d, count: due.filter(c => c.deckId === d.id).length})).filter(d => d.count);
-  const reviewLink = <Link to="/study" onClick={() => { setOpen(false); setNotice(false); }} className="block rounded-lg bg-indigo-600 px-3 py-2 text-center text-sm text-on-accent">Revisar agora</Link>;
+  const reviewLink = <Link to="/study" onClick={() => { setOpen(false); setNotice(false); setTest(false); }} className="block rounded-lg bg-indigo-600 px-3 py-2 text-center text-sm text-on-accent">Revisar agora</Link>;
   return (
     <div className="relative">
       <button type="button" aria-label={due.length + " cartões pendentes"} aria-expanded={open}
@@ -76,11 +103,12 @@ export default function ReviewNotifications() {
         <div className="my-3">{reviewLink}</div>
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.enabled} onChange={e => change("enabled", e.target.checked)} /> Avisos na aplicação</label>
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.sound} onChange={e => change("sound", e.target.checked)} /> Aviso sonoro</label>
+        <button type="button" onClick={testAlert} className="w-full rounded-lg border border-gray-700 px-3 py-2 my-2">Testar pop-up e som</button>
         <p className="text-xs text-gray-400">O navegador pode exigir um clique para liberar o som a cada abertura.</p>
       </section>}
-      {notice && !open && <section role="status" className="fixed right-4 bottom-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
-        <div className="flex justify-between"><strong>Hora de revisar!</strong><button onClick={() => setNotice(false)} aria-label="Dispensar aviso">✕</button></div>
-        <p className="my-2 text-sm">{due.length} cartão(ões) pendente(s) em seus baralhos.</p>
+      {notice && !open && <section role="status" className="fixed right-4 top-24 z-[100] w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
+        <div className="flex justify-between"><strong>{test ? "Teste de notificação" : "Hora de revisar!"}</strong><button onClick={() => { setNotice(false); setTest(false); }} aria-label="Dispensar aviso">✕</button></div>
+        <p className="my-2 text-sm">{test ? "O aviso visual está funcionando. Confira se ouviu o som." : due.length + " cartão(ões) pendente(s) em seus baralhos."}</p>
         {reviewLink}
       </section>}
     </div>

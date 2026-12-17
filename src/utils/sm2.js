@@ -44,8 +44,7 @@ export function calculateSM2(card, quality) {
   if (easeFactor < 1.3) easeFactor = 1.3;
 
   // Etapas curtas antes de entrar (ou voltar) ao ciclo SM-2.
-  const shortMinutes = quality === 0 ? 1 : quality < 3 ? 10 :
-    quality === 3 && (card.repetitions ?? 0) === 0 && card.learningStep !== 1 ? 10 : 0;
+  const shortMinutes = quality === 0 ? 1 : quality < 3 ? 10 : 0;
   if (shortMinutes) {
     repetitions = 0;
     interval = 1;
@@ -55,7 +54,8 @@ export function calculateSM2(card, quality) {
     interval = Math.max(10, interval);
   }
   // Preserve longer mature-card intervals and avoid shrinking after early graduation.
-  if (!shortMinutes && correct && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
+  if (!shortMinutes && quality >= 4 && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
+  if (quality === 3) interval = 1;
   const nextReviewDate = new Date();
   if (shortMinutes) nextReviewDate.setTime(nextReviewDate.getTime() + shortMinutes * 60000);
   else nextReviewDate.setDate(nextReviewDate.getDate() + interval);
@@ -63,7 +63,7 @@ export function calculateSM2(card, quality) {
   return {
     ...card,
     repetitions,
-    learningStep: shortMinutes && quality === 3 ? 1 : 0,
+    learningStep: 0,
     easeFactor: parseFloat(easeFactor.toFixed(2)),
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
