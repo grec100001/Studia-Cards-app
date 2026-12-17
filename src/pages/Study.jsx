@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { calculateSM2, getDueCards } from "../utils/sm2";
 import FlashCard from "../components/FlashCard";
@@ -16,17 +16,22 @@ export default function Study({ topic }) {
     if (initialDeck === "all") return "all";
     return decks.some((d) => d.id === initialDeck) ? initialDeck : "all";
   });
-  const [index, setIndex] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const [activeId, setActiveId] = useState(null);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [flipped, setFlipped] = useState(false);
-  const [sessionDone, setSessionDone] = useState(false);
+
 
   const deckMap = Object.fromEntries(decks.map((d) => [d.id, d]));
 
   function handleSelectDeck(deckId) {
     setSelectedDeckId(deckId);
-    setIndex(0);
+    setActiveId(null);
     setFlipped(false);
-    setSessionDone(false);
+
     if (deckId === "all") {
       setSearchParams({});
     } else {
@@ -98,33 +103,32 @@ export default function Study({ topic }) {
     );
   }
 
-  if (dueCards.length === 0 || sessionDone) {
+  if (dueCards.length === 0) {
+    const next = Math.min(...scopedCards.map(c => Date.parse(c.nextReviewDate)).filter(t => t > now));
+    const seconds = Math.max(0, Math.ceil((next - now) / 1000));
+    const soon = Number.isFinite(next) && seconds < 3600;
     return (
       <div className="flex flex-col items-center gap-8 py-12">
         {deckSelector}
         <div className="text-center py-12">
           <div className="text-6xl mb-4">🎉</div>
-          <h2 className="text-2xl font-bold text-white mb-2">Sessão concluída!</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">{soon ? "Aguardando revisão" : "Sessão concluída!"}</h2>
           <p className="text-gray-400">
-            Nenhum card pendente para hoje neste filtro. Volte amanhã!
+            {soon ? "Próximo cartão em " + Math.floor(seconds / 60) + " min " + (seconds % 60) + " s. Ele aparecerá automaticamente." : Number.isFinite(next) ? "Próxima revisão: " + new Date(next).toLocaleString("pt-BR") : "Nenhum cartão pendente neste filtro."}
           </p>
         </div>
       </div>
     );
   }
 
-  const currentCard = dueCards[index] || dueCards[0];
+  const currentCard = dueCards.find(c => c.id === activeId) || dueCards[0];
   const currentDeck = deckMap[currentCard.deckId] || decks[0];
 
   function handleRate(quality) {
     const updated = calculateSM2(currentCard, quality);
     updateCard(updated);
     setFlipped(false);
-    if (index + 1 >= dueCards.length) {
-      setSessionDone(true);
-    } else {
-      setIndex((i) => i + 1);
-    }
+    setActiveId(null);
   }
 
   return (
@@ -133,7 +137,7 @@ export default function Study({ topic }) {
 
       <div className="flex items-center gap-3 text-sm text-gray-500">
         <span>
-          Card {Math.min(index + 1, dueCards.length)} de {dueCards.length} para hoje
+          {dueCards.length} {dueCards.length === 1 ? "cartão pendente" : "cartões pendentes"}
         </span>
         {currentDeck && (
           <span className="text-xs px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300 border border-gray-700">
@@ -145,14 +149,14 @@ export default function Study({ topic }) {
       <FlashCard
         card={currentCard}
         flipped={flipped}
-        onFlip={() => setFlipped(!flipped)}
+        onFlip={() => { setActiveId(currentCard.id); setFlipped(!flipped); }}
       />
 
       {flipped ? (
-        <RatingButtons onRate={handleRate} />
+        <RatingButtons card={currentCard} onRate={handleRate} />
       ) : (
         <button
-          onClick={() => setFlipped(true)}
+          onClick={() => { setActiveId(currentCard.id); setFlipped(true); }}
           className="bg-indigo-600 hover:bg-indigo-500 text-on-accent font-semibold px-10 py-3 rounded-xl transition-colors"
         >
           Ver resposta

@@ -43,12 +43,23 @@ export function calculateSM2(card, quality) {
   // EF nunca deve ser menor que 1.3
   if (easeFactor < 1.3) easeFactor = 1.3;
 
+  // Etapas curtas antes de entrar (ou voltar) ao ciclo SM-2.
+  const shortMinutes = quality === 0 ? 1 : quality < 3 ? 10 :
+    quality === 3 && (card.repetitions ?? 0) === 0 && card.learningStep !== 1 ? 10 : 0;
+  if (shortMinutes) {
+    repetitions = 0;
+    interval = 1;
+  } else if (quality === 5 && (card.repetitions ?? 0) === 0) {
+    interval = 4;
+  }
   const nextReviewDate = new Date();
-  nextReviewDate.setDate(nextReviewDate.getDate() + interval);
+  if (shortMinutes) nextReviewDate.setTime(nextReviewDate.getTime() + shortMinutes * 60000);
+  else nextReviewDate.setDate(nextReviewDate.getDate() + interval);
 
   return {
     ...card,
     repetitions,
+    learningStep: shortMinutes && quality === 3 ? 1 : 0,
     easeFactor: parseFloat(easeFactor.toFixed(2)),
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
@@ -84,4 +95,10 @@ export function initCardSM2() {
     nextReviewDate: new Date().toISOString(),
     lastReviewDate: null,
   };
+}
+
+export function reviewIntervalLabel(card, quality) {
+  const next = calculateSM2(card, quality);
+  const minutes = Math.round((Date.parse(next.nextReviewDate) - Date.parse(next.lastReviewDate)) / 60000);
+  return minutes < 60 ? minutes + " min" : next.interval + (next.interval === 1 ? " dia" : " dias");
 }
