@@ -126,4 +126,9 @@
 .cards-info section div{display:flex;justify-content:space-between}
 #cards-account[aria-expanded]::after{content:" ▾"}
 #cards-account[hidden],#cards-menu[hidden],#cards-sync[hidden]{display:none}
-@media(max-width:500px){nav:has(#cards-account){grid-template-columns:1fr}nav:has(#cards-account)>div:last-child{grid-row:2;grid-column:1;justify-self:start}nav:has(#cards-account)>div:nth-child(2){grid-row:3;grid-column:1}#cards-menu,#cards-options>div{right:auto;left:0}#cards-options>div{max-width:calc(100vw - 2rem);left:auto;right:0}#cards-options{position:static}#cards-sync{text-align:left}}
+@media (max-width: 500px) {
+  nav:has(#cards-account) { grid-template-columns: 1fr; }
+  nav:has(#cards-account) > div:last-child { grid-row: 2; grid-column: 1; justify-self: end; }
+  nav:has(#cards-account) > div:nth-child(2) { grid-row: 3; grid-column: 1; }
+  #cards-options > div { max-width: calc(100vw - 2rem); right: 0; }
+}

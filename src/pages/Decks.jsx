@@ -95,7 +95,7 @@ export default function Decks() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:justify-end">
+        <div className="grid w-full auto-rows-fr grid-cols-2 gap-2 sm:max-w-sm lg:max-w-[42rem] lg:grid-cols-4">
           <button
             type="button"
             aria-haspopup="dialog"
@@ -113,19 +113,20 @@ export default function Decks() {
           >
             Exportar
           </button>
-          <form onSubmit={handleCreateDeck} className="flex min-w-0 gap-2">
+          <form onSubmit={handleCreateDeck} className="col-span-2 grid min-w-0 grid-cols-2 gap-2">
             <input
               type="text"
               value={newDeckName}
               onChange={(e) => setNewDeckName(e.target.value)}
+              aria-label="Nome do novo deck"
               placeholder="Nome do novo deck..."
               maxLength={50}
-              className="bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 min-w-0 w-40 sm:w-48"
+              className="bg-gray-900 border border-gray-700 rounded-xl px-2 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 min-w-0 w-full sm:px-3"
             />
             <button
               type="submit"
               disabled={!newDeckName.trim()}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-on-accent text-sm font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-on-accent text-sm font-medium px-2 py-2 rounded-xl transition-colors whitespace-nowrap"
             >
               + Novo Deck
             </button>
