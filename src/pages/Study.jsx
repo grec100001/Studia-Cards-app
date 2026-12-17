@@ -16,6 +16,9 @@ export default function Study({ topic }) {
     if (initialDeck === "all") return "all";
     return decks.some((d) => d.id === initialDeck) ? initialDeck : "all";
   });
+  useEffect(() => {
+    if (!searchParams.get("deck")) { setSelectedDeckId("all"); setActiveId(null); setFlipped(false); }
+  }, [searchParams]);
   const [now, setNow] = useState(Date.now);
   const [activeId, setActiveId] = useState(null);
   useEffect(() => {

@@ -1,3 +1,4 @@
+import ReviewNotifications from "./components/ReviewNotifications";
 import CollectionOptions from "./components/CollectionOptions";
 import { CardsProvider, useCards } from "./hooks/useCards";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
@@ -60,7 +61,7 @@ function AppContent() {
           <NavLink to="/create">+ Criar Card</NavLink>
           <NavLink to="/stats/">Estatísticas</NavLink>
         </div>
-        <CollectionOptions />
+        <div className="col-start-2 row-start-1 md:col-start-3 flex items-start justify-end gap-2"><ReviewNotifications /><CollectionOptions /></div>
       </nav>
 
       {/* Conteúdo */}
