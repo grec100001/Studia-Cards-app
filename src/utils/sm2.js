@@ -49,9 +49,11 @@ export function calculateSM2(card, quality) {
   if (shortMinutes) {
     repetitions = 0;
     interval = 1;
-  } else if (quality === 5 && (card.repetitions ?? 0) === 0) {
-    interval = 4;
+  } else if (quality === 5) {
+    interval = Math.max(10, interval);
   }
+  // Preserve longer mature-card intervals and avoid shrinking after early graduation.
+  if (!shortMinutes && correct && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
   const nextReviewDate = new Date();
   if (shortMinutes) nextReviewDate.setTime(nextReviewDate.getTime() + shortMinutes * 60000);
   else nextReviewDate.setDate(nextReviewDate.getDate() + interval);

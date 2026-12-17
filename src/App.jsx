@@ -81,7 +81,7 @@ function AppContent() {
 
       {/* Footer */}
       <footer className="text-center text-gray-600 text-[10px] py-4">
-        Studia Cards — Repetição Espaçada com SM-2 • 2026 • Desenvolvido por Gabriel Richards Evangelista do Carmo
+        Studia Cards — Repetição Espaçada • 2026
       </footer>
     </div>
   );
