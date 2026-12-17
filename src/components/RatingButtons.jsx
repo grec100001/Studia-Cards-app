@@ -9,6 +9,9 @@ const ratings = [
 ];
 
 export default function RatingButtons({ onRate, card }) {
+  const counts = ratings.map(({quality}) => (card?.ratingCounts?.[quality] ?? 0) + (quality === 2 ? card?.ratingCounts?.[1] ?? 0 : 0));
+  const total = counts.reduce((a,b) => a+b, 0);
+  const fmt = new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:1});
   return (
     <div className="flex flex-col items-center gap-3 w-full max-w-2xl">
       <p className="text-sm text-gray-400">Como foi? (Avalie sua resposta)</p>
@@ -28,16 +31,18 @@ export default function RatingButtons({ onRate, card }) {
         <table className="w-full text-left border-collapse">
           <caption className="text-left font-medium mb-2">Como escolher sua avaliação</caption>
           <thead><tr className="border-b border-gray-700">
-            <th scope="col" className="p-2">Botão</th><th scope="col" className="p-2">Descrição</th><th scope="col" className="p-2">Tempo de repetição</th>
+            <th scope="col" className="p-2">Botão</th><th scope="col" className="p-2">Descrição</th><th scope="col" className="p-2">Tempo de repetição</th><th scope="col" className="p-2">Histórico do cartão</th>
           </tr></thead>
           <tbody>{ratings.map(({quality, label, emoji}, i) => (
             <tr key={quality} className="border-b border-gray-800">
               <th scope="row" className="p-2 font-medium">{emoji} {label}</th>
               <td className="p-2">{["Não lembrei da resposta", "Só reconheci ao ver a resposta", "Acertei com esforço", "Acertei sem dificuldade", "Lembrei imediatamente"][i]}</td>
               <td className="p-2 whitespace-nowrap">{card ? reviewIntervalLabel(card, quality) : "—"}</td>
+              <td className="p-2 min-w-[100px]"><span className="tabular-nums">{fmt.format(total ? counts[i]/total : 0)} · {counts[i]}</span><div className="mt-1 h-2 rounded-full bg-gray-800 overflow-hidden"><div className={`h-full ${ratings[i].color.split(" ")[0]}`} style={{width: `${total ? counts[i]/total*100 : 0}%`}} /></div></td>
             </tr>
           ))}</tbody>
         </table>
+        <p className="mt-2 text-xs">{total ? `${total} avaliações classificadas deste cartão.` : "Ainda não há avaliações detalhadas deste cartão; 0% indica ausência de dados."}</p>
         <p className="mt-2 text-xs">Os prazos consideram o histórico do cartão: etapas curtas de aprendizagem e intervalos em dias pelo SM-2.</p>
       </div>
     </div>

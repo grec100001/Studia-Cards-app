@@ -140,14 +140,14 @@ export default function Statistics() {
                 <div key={r.label}>
                   <div className="flex justify-between gap-2 text-sm text-gray-300">
                     <span>{r.label}</span>
-                    <span className="tabular-nums">{number.format(r.count)} · {classified ? accuracyPercent.format(r.count / classified) : "—"}</span>
+                    <span className="tabular-nums">{number.format(r.count)} · {classified ? accuracyPercent.format(r.count / classified) : "0%"}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-gray-800 overflow-hidden">
                     <div className={`h-full ${r.color}`} style={{ width: `${classified ? r.count / classified * 100 : 0}%` }} />
                   </div>
                 </div>
               ))}
-              <p className="text-xs text-gray-400">{number.format(classified)} avaliações com classificação registrada. {legacy > 0 ? number.format(legacy) + " avaliações antigas sem classificação por botão, mantidas no total de acertos e erros." : ""}</p>
+              <p className="text-xs text-gray-400">{number.format(classified)} avaliações com classificação registrada. {classified === 0 ? "Os 0% indicam ausência de avaliações detalhadas, não desempenho." : ""} {legacy > 0 ? number.format(legacy) + " avaliações antigas sem classificação por botão, mantidas no total de acertos e erros." : ""}</p>
             </div>
             <p className="mt-3 text-sm text-gray-400">
               Nas avaliações, “Ok”, “Fácil” e “Fácil demais” contam como acertos. “Difícil” e “Errei” contam como erros.
