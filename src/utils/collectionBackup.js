@@ -35,6 +35,8 @@ export function readCollectionBackup(text) {
         ["nextReviewDate", "lastReviewDate"].some((field) =>
           card[field] != null && (typeof card[field] !== "string" || !Number.isFinite(Date.parse(card[field])))
         ) ||
+        (card.ratingCounts != null && (typeof card.ratingCounts !== "object" || Array.isArray(card.ratingCounts) ||
+          Object.entries(card.ratingCounts).some(([key, value]) => !/^[0-5]$/.test(key) || !Number.isSafeInteger(value) || value < 0))) ||
         (card.notes != null && typeof card.notes !== "string") ||
         (card.imageDataUrl != null &&
           (typeof card.imageDataUrl !== "string" || !/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(card.imageDataUrl)))) {

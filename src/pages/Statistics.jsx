@@ -46,6 +46,15 @@ export default function Statistics() {
   const responses = correct + incorrect;
   const accuracy = responses > 0 ? correct / responses : null;
   const accuracyColor = accuracy < 0.5 ? "bg-red-500" : accuracy < 0.7 ? "bg-orange-500" : "bg-emerald-500";
+  const ratings = [
+    { label: "Errei", keys: [0], color: "bg-red-500" },
+    { label: "Difícil", keys: [1, 2], color: "bg-orange-500" },
+    { label: "Ok", keys: [3], color: "bg-yellow-500" },
+    { label: "Fácil", keys: [4], color: "bg-green-500" },
+    { label: "Fácil demais", keys: [5], color: "bg-teal-500" },
+  ].map(r => ({ ...r, count: scopedCards.reduce((sum, card) => sum + r.keys.reduce((n, k) => n + (card.ratingCounts?.[k] ?? 0), 0), 0) }));
+  const classified = ratings.reduce((sum, r) => sum + r.count, 0);
+  const legacy = Math.max(0, responses - classified);
   const reviewed = learning + established;
   const metrics = [
     { label: "Total de cards", value: total },
@@ -125,6 +134,21 @@ export default function Statistics() {
                 <div className={`h-full ${accuracyColor}`} style={{ width: `${accuracy * 100}%` }} />
               </div>
             )}
+            <div className="mt-5 space-y-3">
+              <h4 className="font-semibold text-white">Distribuição por botão</h4>
+              {ratings.map(r => (
+                <div key={r.label}>
+                  <div className="flex justify-between gap-2 text-sm text-gray-300">
+                    <span>{r.label}</span>
+                    <span className="tabular-nums">{number.format(r.count)} · {classified ? accuracyPercent.format(r.count / classified) : "—"}</span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-gray-800 overflow-hidden">
+                    <div className={`h-full ${r.color}`} style={{ width: `${classified ? r.count / classified * 100 : 0}%` }} />
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-gray-400">{number.format(classified)} avaliações com classificação registrada. {legacy > 0 ? number.format(legacy) + " avaliações antigas sem classificação por botão, mantidas no total de acertos e erros." : ""}</p>
+            </div>
             <p className="mt-3 text-sm text-gray-400">
               Nas avaliações, “Ok”, “Fácil” e “Fácil demais” contam como acertos. “Difícil” e “Errei” contam como erros.
             </p>

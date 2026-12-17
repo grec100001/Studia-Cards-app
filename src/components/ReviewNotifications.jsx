@@ -31,18 +31,18 @@ export default function ReviewNotifications() {
     const ctx = audio.current;
     if (!ctx || ctx.state !== "running") { pendingSound.current = true; return; }
     pendingSound.current = false;
-    // Two gentle chimes, approximately 0.8 seconds in total.
+    // Two gentle chimes, approximately 1.5 seconds in total.
     const start = ctx.currentTime;
     [660, 880].forEach((frequency, i) => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      const t = start + i * 0.38;
+      const t = start + i * 0.75;
       osc.type = "sine";
       osc.frequency.value = frequency;
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.exponentialRampToValueAtTime(0.15, t + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.74);
       osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(t); osc.stop(t + 0.41);
+      osc.start(t); osc.stop(t + 0.75);
       osc.onended = () => { osc.disconnect(); gain.disconnect(); };
     });
   }

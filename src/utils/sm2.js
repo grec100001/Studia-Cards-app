@@ -68,6 +68,7 @@ export function calculateSM2(card, quality) {
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
     lastReviewDate: new Date().toISOString(),
+    ratingCounts: { ...card.ratingCounts, [quality]: (card.ratingCounts?.[quality] ?? 0) + 1 },
     correctReviews: (card.correctReviews ?? 0) + Number(correct),
     incorrectReviews: (card.incorrectReviews ?? 0) + Number(!correct),
   };
