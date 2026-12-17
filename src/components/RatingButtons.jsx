@@ -21,6 +21,17 @@ export default function RatingButtons({ onRate }) {
           </button>
         ))}
       </div>
+      <div className="w-full max-w-xl text-xs text-gray-400 leading-relaxed">
+        <p className="mb-1 font-medium">Como escolher sua avaliação:</p>
+        <ul className="space-y-1">
+          <li><strong>Errei:</strong> não lembrei da resposta; reinicia o ciclo.</li>
+          <li><strong>Difícil:</strong> só reconheci ao ver a resposta; reinicia o ciclo com menor penalidade.</li>
+          <li><strong>Ok:</strong> acertei com esforço; avança o ciclo com menor facilidade.</li>
+          <li><strong>Fácil:</strong> acertei sem dificuldade; avança mantendo a facilidade.</li>
+          <li><strong>Fácil demais:</strong> lembrei imediatamente; favorece intervalos futuros maiores.</li>
+        </ul>
+        <p className="mt-2">Sua avaliação ajuda a definir quando o cartão voltará para revisão.</p>
+      </div>
     </div>
   );
 }
