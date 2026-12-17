@@ -165,12 +165,12 @@ export default function Study({ topic }) {
         </button>
       )}
       </div>
-      <aside className="min-w-0 w-full rounded-xl border border-gray-700 bg-gray-900 p-4">
+      <aside className={`min-w-0 w-full rounded-xl border border-gray-700 bg-gray-900 p-4 flex flex-col gap-2 ${currentCard.imageDataUrl ? "lg:h-[25rem]" : "lg:h-80"}`}>
         <label htmlFor="card-notes" className="block text-white font-semibold mb-2">Observações</label>
         <textarea id="card-notes" key={currentCard.id} value={currentCard.notes ?? ""}
           onChange={e => { setActiveId(currentCard.id); updateCard({...currentCard, notes: e.target.value}); }}
           rows={7} placeholder="Anote dúvidas, exemplos ou dicas deste cartão..."
-          className="w-full resize-y rounded-lg border border-gray-700 bg-gray-950 p-3 text-sm text-white" />
+          className="w-full resize-y lg:resize-none lg:flex-1 lg:min-h-0 rounded-lg border border-gray-700 bg-gray-950 p-3 text-sm text-white" />
         <p className="text-xs text-gray-400 mt-2">Anotação individual do cartão, salva automaticamente na coleção.</p>
       </aside>
       </div>

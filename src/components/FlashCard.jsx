@@ -7,7 +7,7 @@ export default function FlashCard({ card, flipped, onFlip }) {
     <div
       onClick={onFlip}
       className={`perspective w-full max-w-2xl cursor-pointer ${
-        hasImage ? "h-[25rem]" : "h-64"
+        hasImage ? "h-[25rem]" : "h-80"
       }`}
     >
       <div className={`card-inner ${flipped ? "flipped" : ""}`}>

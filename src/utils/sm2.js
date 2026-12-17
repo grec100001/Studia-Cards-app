@@ -50,6 +50,8 @@ export function calculateSM2(card, quality) {
     repetitions = 0;
     interval = 1;
   } else if (quality === 5) {
+    interval = Math.max(30, interval);
+  } else if (quality === 4) {
     interval = Math.max(10, interval);
   }
   // Preserve longer mature-card intervals and avoid shrinking after early graduation.
