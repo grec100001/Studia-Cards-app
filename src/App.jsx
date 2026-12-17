@@ -53,7 +53,7 @@ function AppContent() {
               fontFamily="Georgia, serif" fontWeight="bold" fontSize="28" fill="#071627">Studia Cards</text>
           </svg>
         </span>
-        <div className="col-span-2 row-start-2 flex flex-wrap gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
+        <div className="col-span-2 row-start-2 flex flex-wrap justify-center gap-x-3 gap-y-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-start md:gap-x-2">
           <NavLink to="/">Início</NavLink>
           <NavLink to="/decks">Meus Decks</NavLink>
           <NavLink to="/study">Estudar</NavLink>
