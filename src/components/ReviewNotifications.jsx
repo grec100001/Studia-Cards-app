@@ -31,12 +31,20 @@ export default function ReviewNotifications() {
     const ctx = audio.current;
     if (!ctx || ctx.state !== "running") { pendingSound.current = true; return; }
     pendingSound.current = false;
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 660;
-    gain.gain.setValueAtTime(0.07, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.25);
+    // Two gentle chimes, approximately 0.8 seconds in total.
+    const start = ctx.currentTime;
+    [660, 880].forEach((frequency, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const t = start + i * 0.38;
+      osc.type = "sine";
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.15, t + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.41);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    });
   }
   useEffect(() => {
     if (!settings.sound) return;
