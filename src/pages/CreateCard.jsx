@@ -412,7 +412,7 @@ export default function CreateCard({ topic }) {
             <div
               role="group"
               aria-label="Modelo de prompt"
-              className="flex flex-wrap gap-2"
+              className="grid grid-cols-2 gap-2 lg:grid-cols-6"
             >
               {PROMPT_SCRIPTS.map((script) => (
                 <button
@@ -426,7 +426,7 @@ export default function CreateCard({ topic }) {
                       setCardCount("auto");
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                  className={`min-w-0 w-full min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${
                     promptScript === script.id
                       ? "bg-indigo-600 text-on-accent border-indigo-500"
                       : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
@@ -492,7 +492,7 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
-              <div className="w-full max-w-sm rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[300px]">
+              <div className="w-full max-w-md rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[320px]">
               <input type="range" min="0" max="2" step="1"
                 aria-label="Foco dos cards"
                 aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
@@ -507,8 +507,8 @@ export default function CreateCard({ topic }) {
                     onClick={() => setDetailSide(id)}
                     className={`rounded-lg px-1 py-1 text-center transition-colors ${detailSide === id
                       ? "bg-indigo-600 text-on-accent" : "text-gray-300 hover:bg-gray-800"}`}>
-                    <span className="block text-xs font-semibold">{label}</span>
-                    <span className="block text-[10px] leading-tight">{description}</span>
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className="block text-xs leading-tight">{description}</span>
                   </button>
                 ))}
               </div>
