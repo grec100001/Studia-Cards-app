@@ -71,7 +71,7 @@ export default function InstallWebApp({ className }) {
         Abra em uma janela própria.
       </p>
       {createPortal(<dialog ref={dialogRef} aria-labelledby="install-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-700 bg-gray-900 p-5 text-gray-200 backdrop:bg-black/70">
+        className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-5 text-gray-200 backdrop:bg-black/70">
         <h2 id="install-title" className="text-lg font-semibold text-white">Instalar Studia Cards</h2>
         <p className="mt-2 text-sm">Instale como aplicativo web pelo seu navegador:</p>
         <ul className="mt-3 space-y-2 text-sm">
@@ -79,7 +79,26 @@ export default function InstallWebApp({ className }) {
           <li><strong>Chrome ou Edge:</strong> use o ícone de instalação na barra de endereços ou a opção de instalar o site no menu.</li>
           <li><strong>Outros navegadores:</strong> procure a opção de instalar ou adicionar à tela inicial.</li>
         </ul>
-        <p className="mt-3 text-xs text-gray-400">Após o primeiro acesso online, estude sem internet. A sincronização na nuvem precisa de internet.</p>
+        <section aria-labelledby="offline-features" className="mt-4 border-t border-gray-700 pt-3 text-sm">
+          <h3 id="offline-features" className="font-semibold text-white">Disponível sem internet</h3>
+          <ul className="mt-2 space-y-1 text-gray-200">
+            {["Abrir o aplicativo após o primeiro acesso online", "Consultar, criar e editar cartões e baralhos", "Estudar, revisar e registrar observações", "Consultar estatísticas locais"].map(label => (
+              <li key={label} className="flex items-start gap-2">
+                <span aria-hidden="true" className="font-bold text-green-400">✓</span>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="mt-3 font-semibold text-white">Requer conexão</h3>
+          <ul className="mt-2 space-y-1 text-gray-200">
+            {["Primeiro acesso e atualização do aplicativo", "Login com Google", "Sincronização na nuvem"].map(label => (
+              <li key={label} className="flex items-start gap-2">
+                <span aria-hidden="true" className="font-bold text-red-400">✕</span>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <form method="dialog" className="mt-4 flex justify-end">
           <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Fechar</button>
         </form>
