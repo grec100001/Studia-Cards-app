@@ -546,3 +546,32 @@ a.studia-nav-link.bg-gradient-to-r[aria-current="page"] {
   box-shadow: inset 0 1px 0 #ffffff44, inset 0 -3px 9px #ffc18b40, 0 0 16px #f5814859;
 }
 a.studia-nav-link.bg-gradient-to-r:hover { filter: brightness(1.1); }
+
+/* Six navigation destinations always form two balanced rows on phones. */
+@media (max-width: 767px) {
+  .studia-nav-menu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: .35rem;
+  }
+  .studia-nav-link {
+    min-width: 0;
+    padding: .5rem .2rem;
+    font-size: .8125rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .studia-nav-icon { width: 1rem; height: 1rem; flex-basis: 1rem; }
+}
+@media (max-width: 420px) {
+  .studia-nav-link { flex-direction: column; gap: .25rem; font-size: .75rem; }
+  .studia-nav-icon { flex-basis: auto; }
+}
+.studia-notice-toast {
+  top: min(6rem, 15vh);
+  max-height: calc(100vh - min(6rem, 15vh) - 12px);
+  top: min(6rem, 15dvh);
+  max-height: calc(100dvh - min(6rem, 15dvh) - 12px);
+}
