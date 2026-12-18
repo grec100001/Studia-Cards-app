@@ -21,13 +21,12 @@ test("manifest ships correctly sized icons on the same host", () => {
     assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), icon.sizes);
   }
 });
-test("downloadable HTML shortcut opens the official site without script or a .url extension", () => {
-  const shortcut = read("public/studia-atalho.html").toString();
+test("installation uses browser-provided web app installation instead of downloading a shortcut", () => {
   const component = read("src/components/InstallWebApp.jsx").toString();
-  assert.match(shortcut, /http-equiv="refresh" content="0; url=https:\/\/grec100001\.github\.io\/Studia-Cards-app\/"/);
-  assert.match(shortcut, /href="https:\/\/grec100001\.github\.io\/Studia-Cards-app\/">Abrir Studia Cards/);
-  assert.match(shortcut, /rel="icon".*studia-icon-192\.png/);
-  assert.doesNotMatch(shortcut, /<script\b/i);
-  assert.match(component, /download="Studia Cards\.html"/);
-  assert.doesNotMatch(component, /InternetShortcut|Studia Cards\.url/);
+  assert.match(component, /beforeinstallprompt/);
+  assert.match(component, /prompt\.prompt\(\)/);
+  assert.match(component, /navigator\.install\(\)/);
+  assert.match(component, /Instalar Studia Cards/);
+  assert.match(component, /Firefox:.*barra de endereços/);
+  assert.doesNotMatch(component, /download=|downloadFile|InternetShortcut|studia-atalho\.html/);
 });
