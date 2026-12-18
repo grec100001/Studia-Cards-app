@@ -6,8 +6,8 @@ export default function StudyCard({ card, onRate, onNotesChange }) {
   const [flipped, setFlipped] = useState(false);
 
   return (
-    <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(220px,300px)] gap-6 items-start">
-      <div className="min-w-0 flex flex-col items-center gap-6">
+    <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(220px,300px)] gap-4 items-start">
+      <div className="min-w-0 flex flex-col items-center gap-3">
         <FlashCard card={card} flipped={flipped} onFlip={() => setFlipped(v => !v)} />
         {flipped ? (
           <RatingButtons card={card} onRate={onRate} />
