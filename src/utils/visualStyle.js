@@ -1,7 +1,7 @@
 export const VISUAL_STYLE_KEY = "studia-cards-visual-style";
 export const VISUAL_STYLES = [
-  { id: "classic", label: "Clássico" },
   { id: "glass", label: "Glass" },
+  { id: "classic", label: "Clássico" },
 ];
 export const VISUAL_STYLE_EVENT = "studia-visual-style-changed";
 
