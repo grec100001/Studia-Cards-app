@@ -257,7 +257,7 @@ export default function CreateCard({ topic }) {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-bold text-white mb-6">Criar Card</h2>
+      <h2 className="text-2xl font-bold text-white mb-4">Criar Card</h2>
       {topic && (
         <section className="mb-5 rounded-xl border border-indigo-500 p-4 break-words">
           <p>Mapa AFN · {topic.label}</p>
@@ -280,7 +280,7 @@ export default function CreateCard({ topic }) {
       </DailyNotice>
 
       {/* Seleção de Deck */}
-      <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6">
+      <div className="bg-gray-900 border border-gray-800 rounded-xl p-3 mb-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <label className="text-sm font-medium text-gray-300">
             🗂️ Deck de destino
@@ -351,7 +351,7 @@ export default function CreateCard({ topic }) {
         )}
       </div>
 
-      <div role="group" aria-label="Modo de criação" className="mb-6 grid w-full grid-cols-3 gap-2 rounded-xl bg-gray-900 p-1">
+      <div role="group" aria-label="Modo de criação" className="mb-4 grid w-full grid-cols-3 gap-2 rounded-xl bg-gray-900 p-1">
         {[
           { id: "manual", label: "Manual" },
           { id: "ai", label: "IA" },

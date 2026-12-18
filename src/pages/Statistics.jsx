@@ -32,8 +32,8 @@ export default function Statistics() {
   ];
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+      <header className="flex flex-wrap items-end justify-between gap-4 lg:col-span-2">
         <div>
           <h2 className="text-2xl font-bold text-white">Estatísticas</h2>
           <p className="mt-1 text-sm text-gray-400">
@@ -54,7 +54,7 @@ export default function Statistics() {
       </header>
 
       {total === 0 ? (
-        <div className="rounded-xl border border-gray-800 bg-gray-900 p-6">
+        <div className="rounded-xl border border-gray-800 bg-gray-900 p-6 lg:col-span-2">
           <p className="text-gray-300">
             {selectedDeck ? "Este baralho ainda não tem cards." : "Você ainda não tem cards."}
           </p>
@@ -64,9 +64,9 @@ export default function Statistics() {
         </div>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:col-span-2">
             {metrics.map(({ label, value, detail }) => (
-              <div key={label} className="rounded-xl border border-gray-800 bg-gray-900 p-4">
+              <div key={label} className="rounded-xl border border-gray-800 bg-gray-900 p-3">
                 <dt className="text-sm text-gray-400">{label}</dt>
                 <dd className="mt-1 text-2xl font-semibold tabular-nums text-white">{number.format(value)}</dd>
                 <dd className="mt-1 text-xs text-gray-400">{detail}</dd>
@@ -74,7 +74,7 @@ export default function Statistics() {
             ))}
           </dl>
 
-          <section aria-labelledby="accuracy-label" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
+          <section aria-labelledby="accuracy-label" className="rounded-xl border border-gray-800 bg-gray-900 p-4">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">
               <h3 id="accuracy-label" className="font-semibold text-white">Porcentagem de acertos</h3>
               {accuracy !== null && (
@@ -97,7 +97,7 @@ export default function Statistics() {
               </div>
             )}
             <p className="mt-3 text-sm text-gray-300">{number.format(correct)} acertos · {number.format(incorrect)} erros · {number.format(responses)} avaliações</p>
-            <div className="mt-5 space-y-3">
+            <div className="mt-3 space-y-2">
               <h4 className="font-semibold text-white">Distribuição por botão</h4>
               {ratings.map(r => (
                 <div key={r.label}>
@@ -117,17 +117,17 @@ export default function Statistics() {
             </p>
           </section>
 
-          <section aria-labelledby="study-progress" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-1">
+          <section aria-labelledby="study-progress" className="rounded-xl border border-gray-800 bg-gray-900 p-4">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1">
               <h3 id="study-progress" className="font-semibold text-white">Progresso de estudo</h3>
               <p className="text-sm tabular-nums text-gray-300">{number.format(studied)} de {number.format(total)} cards já estudados · {percent.format(studied / total)}</p>
             </div>
-            <div aria-hidden="true" className="mb-4 flex h-3 overflow-hidden rounded-full bg-gray-800">
+            <div aria-hidden="true" className="mb-3 flex h-3 overflow-hidden rounded-full bg-gray-800">
               {stages.map(({ label, count, color }) => (
                 <div key={label} className={color} style={{ width: `${(count / total) * 100}%` }} />
               ))}
             </div>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
               {stages.map(({ label, count, color, detail }) => (
                 <div key={label}>
                   <dt className="flex items-center gap-2 text-sm font-medium text-gray-200">
@@ -143,7 +143,7 @@ export default function Statistics() {
             </dl>
             <p className="mt-4 text-xs text-gray-400">As revisões pendentes, futuras e sem agendamento somam os cartões já estudados; os nunca estudados só entram na fila após a primeira avaliação.</p>
           </section>
-          <p className="text-xs text-gray-400">Estatísticas calculadas a partir dos cartões presentes na coleção atual e de suas avaliações registradas.</p>
+          <p className="text-xs text-gray-400 lg:col-span-2">Estatísticas calculadas a partir dos cartões presentes na coleção atual e de suas avaliações registradas.</p>
         </>
       )}
     </div>

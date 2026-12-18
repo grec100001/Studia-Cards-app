@@ -58,9 +58,9 @@ function AppContent() {
     };
   }, []);
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="app-shell flex flex-col">
       {/* Navbar */}
-      <nav className="border-b border-gray-800 px-4 py-2 grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
+      <nav className="border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
         <span className="relative block min-w-0 w-full max-w-[392px] md:w-[clamp(218px,calc(50vw_-_250px),392px)]">
           <img src={import.meta.env.BASE_URL + "studia-fundo.webp"} alt="" width={1080} height={162} className="block w-full h-auto" />
           <svg role="img" aria-label="Studia Cards" viewBox="0 0 164 32"
@@ -81,7 +81,7 @@ function AppContent() {
       </nav>
 
       {/* Conteúdo */}
-      <main className="flex-1 w-full min-w-0 px-4 sm:px-8 md:px-[min(6vw,2cm)] py-8">
+      <main className="flex-1 w-full min-w-0 px-4 sm:px-8 md:px-[min(6vw,2cm)] app-main">
         {!online && (
           <p role="status" className="mb-4 rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-300">
             Modo offline · a sincronização será retomada quando a conexão voltar.
@@ -103,17 +103,9 @@ function AppContent() {
       </main>
 
       {/* Footer */}
-      <footer className="grid items-center px-4 py-4 text-center text-gray-600 text-[10px] md:grid-cols-[1fr_auto_1fr] md:px-6">
-        <span className="md:col-start-2">Studia Cards — Repetição Espaçada • 2026</span>
-        {!/Mac|iPhone|iPad|iPod/.test(navigator.platform || "") && (
-          <span className="hidden items-center gap-1.5 justify-self-end text-gray-400 text-xs md:inline-flex"
-            title="Pressione F11 novamente para sair da tela cheia, quando disponível no navegador.">
-            <kbd className="rounded border border-gray-700 px-1.5 py-0.5 font-sans font-medium">F11</kbd>
-            Tela cheia
-          </span>
-        )}
+      <footer className="px-4 py-2 text-center text-gray-600 text-[10px]">
+        Studia Cards — Repetição Espaçada • 2026
       </footer>
     </div>
   );
 }
-

@@ -13,14 +13,14 @@ export default function RatingButtons({ onRate, card }) {
   const total = counts.reduce((a,b) => a+b, 0);
   const fmt = new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:1});
   return (
-    <div className="flex flex-col items-center gap-3 w-full max-w-2xl">
+    <div className="flex flex-col items-center gap-2 w-full max-w-2xl">
       <p className="text-sm text-gray-400">Como foi? (Avalie sua resposta)</p>
       <div className="flex gap-2 flex-wrap justify-center">
         {ratings.map(({ quality, label, emoji, color }) => (
           <button
             key={quality}
             onClick={() => onRate(quality)}
-            className={`${color} text-on-accent font-medium px-5 py-2.5 rounded-xl transition-colors text-sm`}
+            className={`${color} text-on-accent font-medium px-4 py-2 rounded-xl transition-colors text-sm`}
           >
             {emoji} {label}
             {card && <span className="block text-xs mt-1">{reviewIntervalLabel(card, quality)}</span>}
@@ -31,14 +31,14 @@ export default function RatingButtons({ onRate, card }) {
         <table className="w-full text-left border-collapse">
           <caption className="text-left font-medium mb-2">Como escolher sua avaliação</caption>
           <thead><tr className="border-b border-gray-700">
-            <th scope="col" className="p-2">Botão</th><th scope="col" className="p-2">Descrição</th><th scope="col" className="p-2">Tempo de repetição</th><th scope="col" className="p-2">Histórico do cartão</th>
+            <th scope="col" className="px-2 py-1.5">Botão</th><th scope="col" className="px-2 py-1.5">Descrição</th><th scope="col" className="px-2 py-1.5">Tempo de repetição</th><th scope="col" className="px-2 py-1.5">Histórico do cartão</th>
           </tr></thead>
           <tbody>{ratings.map(({quality, label, emoji}, i) => (
             <tr key={quality} className="border-b border-gray-800">
-              <th scope="row" className="p-2 font-medium">{emoji} {label}</th>
-              <td className="p-2">{["Não lembrei da resposta", "Só reconheci ao ver a resposta", "Acertei com esforço", "Acertei sem dificuldade", "Lembrei imediatamente"][i]}</td>
-              <td className="p-2 whitespace-nowrap">{card ? reviewIntervalLabel(card, quality) : "—"}</td>
-              <td className="p-2 min-w-[100px]"><span className="tabular-nums">{fmt.format(total ? counts[i]/total : 0)} · {counts[i]}</span><div className="mt-1 h-2 rounded-full bg-gray-800 overflow-hidden"><div className={`h-full ${ratings[i].color.split(" ")[0]}`} style={{width: `${total ? counts[i]/total*100 : 0}%`}} /></div></td>
+              <th scope="row" className="px-2 py-1.5 font-medium">{emoji} {label}</th>
+              <td className="px-2 py-1.5">{["Não lembrei da resposta", "Só reconheci ao ver a resposta", "Acertei com esforço", "Acertei sem dificuldade", "Lembrei imediatamente"][i]}</td>
+              <td className="px-2 py-1.5 whitespace-nowrap">{card ? reviewIntervalLabel(card, quality) : "—"}</td>
+              <td className="px-2 py-1.5 min-w-[100px]"><span className="tabular-nums">{fmt.format(total ? counts[i]/total : 0)} · {counts[i]}</span><div className="mt-1 h-2 rounded-full bg-gray-800 overflow-hidden"><div className={`h-full ${ratings[i].color.split(" ")[0]}`} style={{width: `${total ? counts[i]/total*100 : 0}%`}} /></div></td>
             </tr>
           ))}</tbody>
         </table>

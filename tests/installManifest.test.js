@@ -9,7 +9,7 @@ test("web app is scoped to its repository and opens without browser tabs", () =>
   for (const field of ["id", "scope", "start_url"]) {
     assert.equal(new URL(manifest[field], hostedManifest).pathname, "/Studia-Cards-app/");
   }
-  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.display, "fullscreen");
   assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest"/);
 });
 test("manifest ships correctly sized icons on the same host", () => {
@@ -39,11 +39,27 @@ test("installation uses browser-provided web app installation instead of downloa
   assert.doesNotMatch(component, /download=|downloadFile|InternetShortcut|studia-atalho\.html/);
 });
 
-test("desktop fullscreen hint is informational and preserves the footer", () => {
+test("welcome dialog offers F11 guidance without persistent footer clutter", () => {
   const app = read("src/App.jsx").toString();
-  assert.match(app, /<kbd[^>]*>F11<\/kbd>/);
-  assert.match(app, /Tela cheia/);
-  assert.match(app, /Pressione F11 novamente/);
-  assert.match(app, /hidden.*md:inline-flex/);
+  const options = read("src/components/CollectionOptions.jsx").toString();
+  const account = read("public/conta.js").toString();
+  assert.doesNotMatch(app, /F11|FullscreenHint/);
   assert.match(app, /Studia Cards — Repetição Espaçada/);
+  assert.match(options, /Bem-vindo!/);
+  assert.match(options, /pressione/);
+  assert.match(options, /F11/);
+  assert.match(options, /document\.documentElement\.requestFullscreen\(\)/);
+  assert.match(account, /studia-cards:boas-vindas:/);
+  assert.match(account, /Bem-vindo, /);
+});
+test("compact layout adapts to visible height without globally hiding overflow", () => {
+  const app = read("src/App.jsx").toString();
+  const css = read("src/index.css").toString();
+  const home = read("src/pages/Home.jsx").toString();
+  assert.match(app, /app-shell flex flex-col/);
+  assert.match(app, /app-main/);
+  assert.match(css, /min-height: 100dvh/);
+  assert.match(css, /max-height: 800px/);
+  assert.match(home, /home-layout/);
+  assert.doesNotMatch(app, /overflow-y-hidden|h-screen overflow-hidden/);
 });

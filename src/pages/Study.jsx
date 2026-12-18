@@ -11,7 +11,7 @@ export default function Study() {
   const scopedCards = selectedDeck ? cards.filter(card => card.deckId === selectedDeck.id) : cards;
 
   return (
-    <div className="flex flex-col items-center gap-8">
+    <div className="flex flex-col items-center gap-4">
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <label htmlFor="study-deck" className="text-sm text-gray-400">Estudando:</label>
         <select
@@ -41,7 +41,7 @@ function StudySession({ cards, decks, updateCard }) {
 
   if (!cards.length) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-6">
         <p className="text-gray-400 text-lg">Nenhum cartão neste baralho ainda.</p>
         <Link to="/create" className="text-indigo-400 underline mt-2 inline-block">Criar cartão →</Link>
       </div>
@@ -50,7 +50,7 @@ function StudySession({ cards, decks, updateCard }) {
 
   if (!currentCard) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-6">
         <h2 className="text-2xl font-bold text-white mb-2">Sessão concluída!</h2>
         <p className="text-gray-400">Você estudou todos os cartões deste baralho.</p>
         <div className="flex flex-wrap justify-center gap-3 mt-5">
