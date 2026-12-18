@@ -11,6 +11,8 @@ import CreateCard from "./pages/CreateCard";
 import Statistics from "./pages/Statistics";
 import Review from "./pages/Review";
 
+const navIcons = { "/": "⌂", "/decks": "▤", "/study": "▷", "/stats": "▥", "/review": "◷" };
+
 function NavLink({ to, children }) {
   const { pathname } = useLocation();
   const active = (pathname.replace(/\/+$/, "") || "/") === to;
@@ -18,7 +20,7 @@ function NavLink({ to, children }) {
     <Link
       to={to}
       aria-current={active ? "page" : undefined}
-      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+      className={`studia-nav-link px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
         to === "/review"
           ? `bg-gradient-to-r from-orange-700 to-red-700 text-on-accent hover:from-orange-800 hover:to-red-800 ${active ? "ring-2 ring-orange-400 ring-offset-2 ring-offset-gray-950" : ""}`
           : active
@@ -26,6 +28,7 @@ function NavLink({ to, children }) {
           : "text-gray-400 hover:text-white hover:bg-gray-800"
       }`}
     >
+      {navIcons[to] && <span className="studia-nav-icon" aria-hidden="true">{navIcons[to]}</span>}
       {children}
     </Link>
   );
@@ -60,7 +63,7 @@ function AppContent() {
   return (
     <div className="app-shell flex flex-col">
       {/* Navbar */}
-      <nav className="border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
+      <nav className="studia-nav border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
         <span className="relative block min-w-0 w-full max-w-[392px] md:w-[clamp(218px,calc(50vw_-_250px),392px)]">
           <img src={import.meta.env.BASE_URL + "studia-fundo.webp"} alt="" width={1080} height={162} className="block w-full h-auto" />
           <svg role="img" aria-label="Studia Cards" viewBox="0 0 164 32"
