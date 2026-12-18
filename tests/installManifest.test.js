@@ -29,6 +29,12 @@ test("installation uses browser-provided web app installation instead of downloa
   assert.match(component, /Instalar Studia Cards/);
   assert.match(component, /Firefox:.*barra de endereços/);
   assert.match(component, /Abra em uma janela própria\./);
-  assert.match(component, /A sincronização na nuvem precisa de internet\./);
+  assert.match(component, /Disponível sem internet/);
+  assert.match(component, /Requer conexão/);
+  assert.match(component, /Primeiro acesso e atualização do aplicativo/);
+  assert.match(component, /Sincronização na nuvem/);
+  assert.match(component, /✓/);
+  assert.match(component, /✕/);
+  assert.doesNotMatch(component, /A sincronização na nuvem precisa de internet/);
   assert.doesNotMatch(component, /download=|downloadFile|InternetShortcut|studia-atalho\.html/);
 });
