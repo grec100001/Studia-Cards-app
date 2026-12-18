@@ -20,7 +20,7 @@ export default function StudyCard({ card, onRate, onNotesChange }) {
           </button>
         )}
       </div>
-      <aside className={`min-w-0 w-full rounded-xl border border-gray-700 bg-gray-900 p-4 flex flex-col gap-2 ${card.imageDataUrl ? "lg:h-[25rem]" : "lg:h-80"}`}>
+      <aside className={`studia-notes min-w-0 w-full rounded-xl border border-gray-700 bg-gray-900 p-4 flex flex-col gap-2 ${card.imageDataUrl ? "lg:h-[25rem]" : "lg:h-80"}`}>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="card-notes" className="text-white font-semibold">Observações</label>
         </div>
