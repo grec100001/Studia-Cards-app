@@ -43,7 +43,7 @@ export default function RatingButtons({ onRate, card }) {
           ))}</tbody>
         </table>
         <p className="mt-2 text-xs">{total ? `${total} avaliações classificadas deste cartão.` : "Ainda não há avaliações detalhadas deste cartão; 0% indica ausência de dados."}</p>
-        <p className="mt-2 text-xs">Os prazos consideram o histórico do cartão: etapas curtas de aprendizagem e intervalos em dias pelo SM-2.</p>
+        <p className="mt-2 text-xs">Os prazos combinam etapas curtas de aprendizagem, prazos definidos pela avaliação (Fácil: 10 dias) e ajustes adaptativos do SM-2.</p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  calculateSM2, cancelReview, getDueCards, initCardSM2,
+  calculateSM2, cancelReview, getDueCards, initCardSM2, reviewIntervalLabel,
   isDueForReview, rescheduleReview, REVIEW_DELAY_OPTIONS,
 } from "../src/utils/sm2.js";
 import { createCollectionBackup, readCollectionBackup } from "../src/utils/collectionBackup.js";
@@ -73,4 +73,23 @@ test("existing rating schedule still respects the established minimum intervals"
     const elapsed = Math.round((Date.parse(result.nextReviewDate) - Date.parse(result.lastReviewDate)) / 60000);
     assert.equal(elapsed, expectedMinutes);
   }
+});
+
+test("Fácil always schedules exactly 10 days, including previously rated cards", () => {
+  for (const [repetitions, interval] of [[0, 1], [1, 1], [1, 10], [2, 10], [3, 30], [5, 90]]) {
+    const card = { ...studied, repetitions, interval };
+    const result = calculateSM2(card, 4);
+    assert.equal(result.interval, 10);
+    assert.equal(reviewIntervalLabel(card, 4), "10 dias");
+    const expectedDate = new Date(result.lastReviewDate);
+    expectedDate.setDate(expectedDate.getDate() + 10);
+    assert.ok(Math.abs(Date.parse(result.nextReviewDate) - expectedDate.getTime()) < 1000);
+    assert.equal(result.notes, card.notes);
+    assert.equal(card.interval, interval);
+  }
+});
+
+test("Fácil demais retains adaptive intervals for mature cards", () => {
+  const result = calculateSM2({ ...studied, repetitions: 3, interval: 30, easeFactor: 2.5 }, 5);
+  assert.equal(result.interval, 75);
 });
