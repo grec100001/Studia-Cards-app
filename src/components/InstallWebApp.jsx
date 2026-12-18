@@ -18,21 +18,26 @@ export default function InstallWebApp({ className }) {
   const dialogRef = useRef(null);
   const [installed, setInstalled] = useState(standalone);
   const [busy, setBusy] = useState(false);
+  const [fullscreen, setFullscreen] = useState(() => window.matchMedia("(display-mode: fullscreen)").matches);
 
   useEffect(() => {
     const media = window.matchMedia("(display-mode: standalone)");
+    const fullscreenMedia = window.matchMedia("(display-mode: fullscreen)");
     const refresh = () => setInstalled(standalone());
+    const refreshFullscreen = () => setFullscreen(fullscreenMedia.matches);
     const onInstalled = () => setInstalled(true);
     media.addEventListener("change", refresh);
+    fullscreenMedia.addEventListener("change", refreshFullscreen);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       media.removeEventListener("change", refresh);
+      fullscreenMedia.removeEventListener("change", refreshFullscreen);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
   async function install() {
-    if (busy || installed) return;
+    if (busy || installed || fullscreen) return;
     if (deferredPrompt) {
       const prompt = deferredPrompt;
       deferredPrompt = null;
@@ -64,8 +69,8 @@ export default function InstallWebApp({ className }) {
 
   return (
     <>
-      <button type="button" className={className} onClick={install} disabled={busy || installed}>
-        {installed ? "Studia Cards instalado" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
+      <button type="button" className={className} onClick={install} disabled={busy || installed || fullscreen}>
+        {installed ? "Studia Cards instalado" : fullscreen ? "Modo tela cheia" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
       </button>
       <p className="px-3 pb-2 text-xs text-gray-400">
         Abra em uma janela própria.
