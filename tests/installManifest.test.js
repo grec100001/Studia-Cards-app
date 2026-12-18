@@ -38,3 +38,12 @@ test("installation uses browser-provided web app installation instead of downloa
   assert.doesNotMatch(component, /A sincronização na nuvem precisa de internet/);
   assert.doesNotMatch(component, /download=|downloadFile|InternetShortcut|studia-atalho\.html/);
 });
+
+test("desktop fullscreen hint is informational and preserves the footer", () => {
+  const app = read("src/App.jsx").toString();
+  assert.match(app, /<kbd[^>]*>F11<\/kbd>/);
+  assert.match(app, /Tela cheia/);
+  assert.match(app, /Pressione F11 novamente/);
+  assert.match(app, /hidden.*md:inline-flex/);
+  assert.match(app, /Studia Cards — Repetição Espaçada/);
+});
