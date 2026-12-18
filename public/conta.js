@@ -1,6 +1,6 @@
 const cardsProject = { url: 'https://inpgivqtczajzwblonfu.supabase.co', publishableKey: 'sb_publishable_uJQI16uBpsY6p3JkN0AVRw_108fYIxB' };
 
-async function iniciarConta({app, snapshot, apply, describe, home, selectAccount, guestSnapshot, importGuest, hasUnsaved, relevantStorageKey}) {
+async function iniciarConta({app, snapshot, apply, describe, home, selectAccount, guestSnapshot, importGuest, hasUnsaved, relevantStorageKey, createClient, authStorageKey, offlineIdentity}) {
   if (!cardsProject.url || !cardsProject.publishableKey) return;
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cardsProject.url) ||
       !cardsProject.publishableKey.startsWith('sb_publishable_')) return;
@@ -8,7 +8,7 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     const observer=new MutationObserver(()=>{
       if(document.getElementById('cards-account')){
         observer.disconnect();
-        iniciarConta({app,snapshot,apply,describe,home,selectAccount,guestSnapshot,importGuest,hasUnsaved,relevantStorageKey});
+        iniciarConta({app,snapshot,apply,describe,home,selectAccount,guestSnapshot,importGuest,hasUnsaved,relevantStorageKey, createClient, authStorageKey, offlineIdentity});
       }
     });
     observer.observe(document.getElementById('root'),{childList:true,subtree:true});
@@ -36,17 +36,10 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
   }
   const close=button('Fechar',()=>panel.close());
   const returning=new URLSearchParams(location.search).has('code');
-  const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.js';
-  script.crossOrigin='anonymous';
-  script.integrity='sha384-g8TQpKstPpyDTjwOLNQvGR++9KAGGvtxWv+P5XmDd3QZQx1jie8r1hx0gVpD+cdb';
-  const ready=new Promise(resolve=>{
-    script.onload=()=>resolve(window.supabase.createClient(cardsProject.url,cardsProject.publishableKey,{
-      auth:{storageKey:'studia-cards-auth-v1',flowType:'pkce'}
-    }));
-    script.onerror=()=>resolve(null);
-  });
-  document.head.append(script);
+  // The SDK is bundled by Vite, so a new offline window does not depend on a CDN.
+  const ready=Promise.resolve().then(()=>createClient(cardsProject.url,cardsProject.publishableKey,{
+    auth:{storageKey:authStorageKey,flowType:'pkce'}
+  })).catch(()=>null);
   const checkedResult=({data,error})=>{if(error)throw error;return data};
   const status=document.getElementById('cards-sync');
   const account=document.getElementById('cards-account');
@@ -80,13 +73,22 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
   }
   async function save(db){
     const uid=active;
-    if(!uid || Date.now()<retry || hasUnsaved())return;
+    if(!uid || hasUnsaved())return;
+    if(navigator.onLine===false){
+      show('Sem internet · salvo neste navegador');
+      return;
+    }
+    if(Date.now()<retry)return;
     if(busy){queued=true;return;}
     busy=true;
     try {
+      // The offline account is for local data only. Do not contact the table
+      // until the SDK has recovered the same authenticated session.
+      const session=checkedResult(await db.auth.getSession()).session;
+      if(active!==uid || session?.user.id!==uid)return;
       const data=snapshot(), encoded=encode(data);
       if(encoded===last){
-        if(status.textContent==='Salvando…'||status.textContent.startsWith('Envio pendente')){
+        if(status.textContent==='Salvando…'||status.textContent.startsWith('Envio pendente')||status.textContent.startsWith('Sem internet')){
           show(!empty(data)?'Salvo na nuvem':'Salvamento automático ativo');
         }
         return;
@@ -133,11 +135,24 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
       timer=setTimeout(()=>save(db),600);
     }
     window.addEventListener('studia-collection-saved',()=>{
-      if(active && retry!==Infinity){show('Salvando…');schedule();}
+      if(active && retry!==Infinity){
+        if(navigator.onLine===false)show('Sem internet · salvo neste navegador');
+        else {show('Salvando…');schedule();}
+      }
     });
     window.addEventListener('storage',e=>{if(active && relevantStorageKey(e.key,active))schedule();});
     document.addEventListener('visibilitychange',()=>save(db));
-    window.addEventListener('online',()=>{if(retry!==Infinity)retry=0; schedule();});
+    window.addEventListener('offline',()=>{if(active && retry!==Infinity)show('Sem internet · salvo neste navegador');});
+    window.addEventListener('online',async()=>{
+      try {
+        const session=checkedResult(await db.auth.getSession()).session;
+        applySession('RECONNECTED',session);
+        if(retry!==Infinity)retry=0;
+        schedule();
+      } catch {
+        if(active && retry!==Infinity){ retry=Date.now()+15000; show('Envio pendente · nova tentativa automática'); }
+      }
+    });
     setInterval(()=>{if(active && retry>0 && retry!==Infinity && !document.hidden)save(db);},4000);
     if(status){
       status.title='Ver detalhes da sincronização';
@@ -147,6 +162,10 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
   async function open(){
     panel.replaceChildren(note,close);
     if(!panel.open)panel.showModal();
+    if(navigator.onLine===false){
+      note.textContent='Sem internet. Continue estudando neste navegador; a conta e a nuvem precisam de conexão.';
+      return;
+    }
     note.textContent='Consultando conta…';
     const db=await ready;
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
@@ -270,38 +289,39 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
       checkedResult(await db.auth.signOut({scope:'local'}));
       toggleMenu(false);
       account.focus();
-    }catch{show('Não foi possível sair. Tente novamente.');}
+    }catch{if(active)show('Não foi possível sair. Tente novamente.');}
     finally{leave.disabled=false;}
   };
-  ready.then(db=>db?.auth.onAuthStateChange((event,session)=>{
-    const uid=session?.user.id||null;
-    if(uid && returning){
+  function applySession(event,session) {
+    const cached=(!session && event!=='SIGNED_OUT' && event!=='RECONNECTED')?offlineIdentity():null;
+    const uid=session?.user.id||cached?.id||null;
+    if(session && uid && returning){
       const search=sessionStorage.getItem('cards-voltar');
       sessionStorage.removeItem('cards-voltar');
       if(search?.startsWith('?afn='))location.replace(home+search);
     }
-    if(uid!==active){
+    if(uid!==active || event==='OFFLINE_LOCAL'){
       active=uid;
       selectAccount(uid);
       toggleMenu(false);
       if(panel.open)panel.close();
       retry=0;
       last='';
-      show(uid?'Verificando progresso…':'');
+      show(uid?(navigator.onLine===false?'Sem internet · salvo neste navegador':'Verificando progresso…'):'');
       if(status)status.hidden=!uid;
-      if(uid)setTimeout(()=>save(db),0);
+      if(uid && navigator.onLine!==false)ready.then(db=>{if(db)setTimeout(()=>save(db),0);});
     }
     if(account){
       const name=session?.user.user_metadata?.full_name?.trim().split(/\s+/)[0];
-      account.textContent=uid?(name||session.user.email?.split('@')[0]||'Conta').toLocaleUpperCase('pt-BR'):'Login';
+      account.textContent=uid?(name||session?.user.email?.split('@')[0]||cached?.name||'Conta').toLocaleUpperCase('pt-BR'):'Login';
       account.title=uid?'Menu da conta':'Entrar com Google';
       if(uid)account.removeAttribute('aria-haspopup');
       else account.setAttribute('aria-haspopup','dialog');
     }
     const notice=document.getElementById('cards-notice');
     if(!notice)return;
-    if(session){if(notice.open)notice.close();return;}
-    if(event!=='INITIAL_SESSION')return;
+    if(uid){if(notice.open)notice.close();return;}
+    if(event!=='INITIAL_SESSION' || navigator.onLine===false)return;
     const now=new Date();
     const today=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
     const key='studia-cards:aviso-login';
@@ -310,6 +330,13 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
       localStorage.setItem(key,today);
     } catch { return; }
     if(!panel.open)notice.showModal();
-  }));
+  }
+  if(navigator.onLine===false)applySession('OFFLINE_LOCAL',null);
+  window.addEventListener('storage',e=>{
+    if(e.key===authStorageKey && active && offlineIdentity()?.id!==active && navigator.onLine===false){
+      applySession('SIGNED_OUT',null);
+    }
+  });
+  ready.then(db=>db?.auth.onAuthStateChange(applySession));
 }
 

@@ -20,3 +20,12 @@ createRoot(document.getElementById("root")).render(
     </BrowserRouter>
   </StrictMode>
 );
+
+// First visit must be online to install the public app shell.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {
+      // Storage/installation can be blocked by browser settings.
+    });
+  });
+}

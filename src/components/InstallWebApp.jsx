@@ -79,7 +79,7 @@ export default function InstallWebApp({ className }) {
           <li><strong>Chrome ou Edge:</strong> use o ícone de instalação na barra de endereços ou a opção de instalar o site no menu.</li>
           <li><strong>Outros navegadores:</strong> procure a opção de instalar ou adicionar à tela inicial.</li>
         </ul>
-        <p className="mt-3 text-xs text-gray-400">O estudo pode continuar sem internet com o aplicativo aberto. A sincronização na nuvem precisa de internet.</p>
+        <p className="mt-3 text-xs text-gray-400">Após o primeiro acesso online, estude sem internet. A sincronização na nuvem precisa de internet.</p>
         <form method="dialog" className="mt-4 flex justify-end">
           <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Fechar</button>
         </form>
