@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useVisualStyle } from "./hooks/useVisualStyle";
 import ReviewNotifications from "./components/ReviewNotifications";
 import CollectionOptions from "./components/CollectionOptions";
 import { CardsProvider, useCards } from "./hooks/useCards";
@@ -31,6 +32,7 @@ function NavIcon({ to }) {
 
 function NavLink({ to, children }) {
   const { pathname } = useLocation();
+  const glass = useVisualStyle() === "glass";
   const active = (pathname.replace(/\/+$/, "") || "/") === to;
   return (
     <Link
@@ -38,14 +40,14 @@ function NavLink({ to, children }) {
       aria-current={active ? "page" : undefined}
       className={`studia-nav-link px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
         to === "/review"
-          ? `bg-gradient-to-r from-orange-700 to-red-700 text-on-accent hover:from-orange-800 hover:to-red-800`
+          ? `bg-gradient-to-r from-orange-700 to-red-700 text-on-accent hover:from-orange-800 hover:to-red-800 ${!glass && active ? "ring-2 ring-orange-400 ring-offset-2 ring-offset-gray-950" : ""}`
           : active
           ? "bg-indigo-600 text-on-accent"
           : "text-gray-400 hover:text-white hover:bg-gray-800"
       }`}
     >
-      <NavIcon to={to} />
-      {children}
+      {glass && <NavIcon to={to} />}
+      {!glass && to === "/create" ? "+ " : ""}{children}
     </Link>
   );
 }
