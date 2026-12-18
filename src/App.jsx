@@ -16,8 +16,11 @@ function NavLink({ to, children }) {
   return (
     <Link
       to={to}
+      aria-current={active ? "page" : undefined}
       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-        active
+        to === "/review"
+          ? `bg-gradient-to-r from-orange-700 to-red-700 text-on-accent hover:from-orange-800 hover:to-red-800 ${active ? "ring-2 ring-orange-400 ring-offset-2 ring-offset-gray-950" : ""}`
+          : active
           ? "bg-indigo-600 text-on-accent"
           : "text-gray-400 hover:text-white hover:bg-gray-800"
       }`}

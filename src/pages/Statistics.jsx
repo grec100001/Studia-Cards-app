@@ -1,73 +1,34 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
-import { getDueCards } from "../utils/sm2";
+import { useReviewClock } from "../hooks/useReviewClock";
+import { getStudyStatistics } from "../utils/statistics";
 
 const number = new Intl.NumberFormat("pt-BR");
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent" });
 const accuracyPercent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
-
-function getProgress(cards) {
-  const today = new Date().toDateString();
-  let newCount = 0;
-  let learning = 0;
-  let established = 0;
-  let reviewedToday = 0;
-  let correct = 0;
-  let incorrect = 0;
-
-  for (const card of cards) {
-    const lastReview = card.lastReviewDate ? new Date(card.lastReviewDate) : null;
-    const hasReview = Number.isFinite(lastReview?.getTime());
-    const repetitions = card.repetitions ?? 0;
-    correct += card.correctReviews ?? 0;
-    incorrect += card.incorrectReviews ?? 0;
-
-    if (lastReview?.toDateString() === today) reviewedToday += 1;
-
-    if (repetitions >= 3) {
-      established += 1;
-    } else if (hasReview || repetitions > 0) {
-      learning += 1;
-    } else {
-      newCount += 1;
-    }
-  }
-
-  return { newCount, learning, established, reviewedToday, correct, incorrect };
-}
 
 export default function Statistics() {
   const { cards, decks } = useCards();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
   const scopedCards = selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards;
-  const total = scopedCards.length;
-  const { newCount, learning, established, reviewedToday, correct, incorrect } = getProgress(scopedCards);
-  const responses = correct + incorrect;
-  const accuracy = responses > 0 ? correct / responses : null;
+  const now = useReviewClock();
+  const { total, newCount, learning, established, studiedToday, dueNow, scheduled, unscheduled,
+    correct, incorrect, responses, accuracy, ratings, classified, legacy, studied } =
+    getStudyStatistics(scopedCards, now);
   const accuracyColor = accuracy < 0.5 ? "bg-red-500" : accuracy < 0.7 ? "bg-orange-500" : "bg-emerald-500";
-  const ratings = [
-    { label: "Errei", keys: [0], color: "bg-red-500" },
-    { label: "Difícil", keys: [1, 2], color: "bg-orange-500" },
-    { label: "Ok", keys: [3], color: "bg-yellow-500" },
-    { label: "Fácil", keys: [4], color: "bg-green-500" },
-    { label: "Fácil demais", keys: [5], color: "bg-teal-500" },
-  ].map(r => ({ ...r, count: scopedCards.reduce((sum, card) => sum + r.keys.reduce((n, k) => n + (card.ratingCounts?.[k] ?? 0), 0), 0) }));
-  const classified = ratings.reduce((sum, r) => sum + r.count, 0);
-  const legacy = Math.max(0, responses - classified);
-  const reviewed = learning + established;
   const metrics = [
-    { label: "Total de cards", value: total },
-    { label: "Cards já revisados", value: reviewed },
-    { label: "Na fila agora", value: getDueCards(scopedCards).length },
-    { label: "Cards revisados hoje", value: reviewedToday },
-    { label: "Acertos", value: correct },
-    { label: "Erros", value: incorrect },
+    { label: "Cards cadastrados", value: total, detail: "Cartões existentes no filtro selecionado." },
+    { label: "Cards estudados hoje", value: studiedToday, detail: "Cartões distintos avaliados hoje." },
+    { label: "Total de respostas", value: responses, detail: "Todas as avaliações registradas, inclusive repetições." },
+    { label: "Revisões pendentes agora", value: dueNow, detail: "Já chegou o horário da revisão." },
+    { label: "Revisões futuras", value: scheduled, detail: "Cartões cuja próxima revisão ainda não venceu." },
+    { label: "Sem revisão agendada", value: unscheduled, detail: "Cartões estudados sem revisão ativa." },
   ];
   const stages = [
-    { label: "Novos", count: newCount, color: "bg-slate-400", detail: "Primeiro estudo pendente" },
-    { label: "Em aprendizagem", count: learning, color: "bg-indigo-400", detail: "Menos de três revisões bem-sucedidas seguidas" },
-    { label: "Consolidados", count: established, color: "bg-teal-400", detail: "Três ou mais revisões bem-sucedidas seguidas" },
+    { label: "Nunca estudados", count: newCount, color: "bg-slate-400", detail: "Ainda sem nenhuma avaliação." },
+    { label: "Em aprendizagem", count: learning, color: "bg-indigo-400", detail: "Já avaliados, com menos de três acertos seguidos." },
+    { label: "Consolidados", count: established, color: "bg-teal-400", detail: "Três ou mais acertos consecutivos; ainda podem precisar de revisão." },
   ];
 
   return (
@@ -76,7 +37,7 @@ export default function Statistics() {
         <div>
           <h2 className="text-2xl font-bold text-white">Estatísticas</h2>
           <p className="mt-1 text-sm text-gray-400">
-            {selectedDeck ? `Desempenho em ${selectedDeck.name}` : "Desempenho em todos os baralhos"}
+            {selectedDeck ? `${selectedDeck.name} · ${number.format(total)} de ${number.format(cards.length)} cards da coleção` : `Todos os baralhos · ${number.format(cards.length)} cards na coleção`}
           </p>
         </div>
         <label className="flex w-full flex-col gap-1.5 text-sm text-gray-300 sm:w-64">
@@ -86,8 +47,8 @@ export default function Statistics() {
             onChange={(event) => setSearchParams(event.target.value ? { deck: event.target.value } : {})}
             className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none"
           >
-            <option value="">Visão geral</option>
-            {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+            <option value="">Todos os baralhos ({number.format(cards.length)})</option>
+            {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name} ({number.format(cards.filter(card => card.deckId === deck.id).length)})</option>)}
           </select>
         </label>
       </header>
@@ -104,10 +65,11 @@ export default function Statistics() {
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {metrics.map(({ label, value }) => (
+            {metrics.map(({ label, value, detail }) => (
               <div key={label} className="rounded-xl border border-gray-800 bg-gray-900 p-4">
                 <dt className="text-sm text-gray-400">{label}</dt>
                 <dd className="mt-1 text-2xl font-semibold tabular-nums text-white">{number.format(value)}</dd>
+                <dd className="mt-1 text-xs text-gray-400">{detail}</dd>
               </div>
             ))}
           </dl>
@@ -134,6 +96,7 @@ export default function Statistics() {
                 <div className={`h-full ${accuracyColor}`} style={{ width: `${accuracy * 100}%` }} />
               </div>
             )}
+            <p className="mt-3 text-sm text-gray-300">{number.format(correct)} acertos · {number.format(incorrect)} erros · {number.format(responses)} avaliações</p>
             <div className="mt-5 space-y-3">
               <h4 className="font-semibold text-white">Distribuição por botão</h4>
               {ratings.map(r => (
@@ -157,7 +120,7 @@ export default function Statistics() {
           <section aria-labelledby="study-progress" className="rounded-xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-1">
               <h3 id="study-progress" className="font-semibold text-white">Progresso de estudo</h3>
-              <p className="text-sm tabular-nums text-gray-300">{percent.format(reviewed / total)} dos cards já revisados</p>
+              <p className="text-sm tabular-nums text-gray-300">{number.format(studied)} de {number.format(total)} cards já estudados · {percent.format(studied / total)}</p>
             </div>
             <div aria-hidden="true" className="mb-4 flex h-3 overflow-hidden rounded-full bg-gray-800">
               {stages.map(({ label, count, color }) => (
@@ -178,7 +141,9 @@ export default function Statistics() {
                 </div>
               ))}
             </dl>
+            <p className="mt-4 text-xs text-gray-400">As revisões pendentes, futuras e sem agendamento somam os cartões já estudados; os nunca estudados só entram na fila após a primeira avaliação.</p>
           </section>
+          <p className="text-xs text-gray-400">Estatísticas calculadas a partir dos cartões presentes na coleção atual e de suas avaliações registradas.</p>
         </>
       )}
     </div>

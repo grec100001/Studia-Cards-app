@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DeckExportDialog from "../components/DeckExportDialog";
 import DeckImportDialog from "../components/DeckImportDialog";
 import { useCards } from "../hooks/useCards";
+import { useReviewClock } from "../hooks/useReviewClock";
 import { getDueCards } from "../utils/sm2";
 
 export default function Decks() {
@@ -15,6 +16,7 @@ export default function Decks() {
     renameDeck,
     deleteDeck,
   } = useCards();
+  const now = useReviewClock();
 
   const [selectedDeckId, setSelectedDeckId] = useState("all");
   const [newDeckName, setNewDeckName] = useState("");
@@ -73,7 +75,7 @@ export default function Decks() {
     selectedDeckId === "all"
       ? cards
       : cards.filter((c) => c.deckId === selectedDeckId);
-  const dueFilteredCards = getDueCards(filteredCards);
+  const dueFilteredCards = getDueCards(filteredCards, now);
   const activeDeck = selectedDeckId === "all" ? null : deckMap[selectedDeckId];
 
   return (
@@ -154,7 +156,7 @@ export default function Decks() {
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-white">📚 Todos os Decks</span>
             <span className="text-xs text-indigo-300 bg-indigo-900/40 px-2.5 py-0.5 rounded-full">
-              {getDueCards(cards).length} pendentes
+              {getDueCards(cards, now).length} pendentes
             </span>
           </div>
           <p className="text-xs text-gray-400 mt-2">
@@ -165,7 +167,7 @@ export default function Decks() {
         {/* Cards individuais de cada deck */}
         {decks.map((deck) => {
           const deckCards = cards.filter((c) => c.deckId === deck.id);
-          const deckDue = getDueCards(deckCards);
+          const deckDue = getDueCards(deckCards, now);
           const isSelected = selectedDeckId === deck.id;
           const isEditing = editingDeckId === deck.id;
           const isConfirmingDelete = confirmDeleteId === deck.id;

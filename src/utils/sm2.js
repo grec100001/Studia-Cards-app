@@ -75,12 +75,18 @@ export function calculateSM2(card, quality) {
   };
 }
 
+// Compartilhado pela fila e pelas estatísticas, inclusive para dados antigos.
+export function hasStudyHistory(card) {
+  return Number.isFinite(Date.parse(card.lastReviewDate)) ||
+    (card.repetitions ?? 0) > 0 ||
+    (card.correctReviews ?? 0) + (card.incorrectReviews ?? 0) > 0 ||
+    Object.values(card.ratingCounts ?? {}).some(count => count > 0);
+}
+
 // Novos cartões entram na fila somente depois da primeira avaliação.
 export function isDueForReview(card, now = Date.now()) {
-  const hasReview = Number.isFinite(Date.parse(card.lastReviewDate)) ||
-    (card.repetitions ?? 0) > 0 || (card.correctReviews ?? 0) + (card.incorrectReviews ?? 0) > 0;
   const scheduled = Date.parse(card.nextReviewDate);
-  return !card.reviewCancelled && hasReview &&
+  return !card.reviewCancelled && hasStudyHistory(card) &&
     Number.isFinite(scheduled) && scheduled <= now;
 }
 
