@@ -292,6 +292,21 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     }catch{if(active)show('Não foi possível sair. Tente novamente.');}
     finally{leave.disabled=false;}
   };
+  const welcomeShown=new Map();
+  function showWelcome(uid,name){
+    const notice=document.getElementById('cards-notice');
+    const title=document.getElementById('cards-title');
+    if(!notice || !title || panel.open || notice.open)return;
+    const now=new Date();
+    const today=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
+    const key='studia-cards:boas-vindas:'+(uid?'user:'+encodeURIComponent(uid):'guest');
+    if(welcomeShown.get(key)===today)return;
+    try{if(localStorage.getItem(key)===today)return;}catch{}
+    title.textContent=uid && name && name!=='Conta'?'Bem-vindo, '+name+'!':'Bem-vindo!';
+    notice.showModal();
+    welcomeShown.set(key,today);
+    try{localStorage.setItem(key,today);}catch{}
+  }
   function applySession(event,session) {
     const cached=(!session && event!=='SIGNED_OUT' && event!=='RECONNECTED')?offlineIdentity():null;
     const uid=session?.user.id||cached?.id||null;
@@ -311,25 +326,17 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
       if(status)status.hidden=!uid;
       if(uid && navigator.onLine!==false)ready.then(db=>{if(db)setTimeout(()=>save(db),0);});
     }
+    const fullName=session?.user.user_metadata?.full_name;
+    const name=typeof fullName==='string'?fullName.trim().split(/\s+/)[0]:'';
     if(account){
-      const name=session?.user.user_metadata?.full_name?.trim().split(/\s+/)[0];
       account.textContent=uid?(name||session?.user.email?.split('@')[0]||cached?.name||'Conta').toLocaleUpperCase('pt-BR'):'Login';
       account.title=uid?'Menu da conta':'Entrar com Google';
       if(uid)account.removeAttribute('aria-haspopup');
       else account.setAttribute('aria-haspopup','dialog');
     }
-    const notice=document.getElementById('cards-notice');
-    if(!notice)return;
-    if(uid){if(notice.open)notice.close();return;}
-    if(event!=='INITIAL_SESSION' || navigator.onLine===false)return;
-    const now=new Date();
-    const today=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
-    const key='studia-cards:aviso-login';
-    try {
-      if(localStorage.getItem(key)===today)return;
-      localStorage.setItem(key,today);
-    } catch { return; }
-    if(!panel.open)notice.showModal();
+    if(event==='INITIAL_SESSION' || event==='OFFLINE_LOCAL' || (uid && event==='SIGNED_IN')){
+      showWelcome(uid,name||cached?.name||session?.user.email?.split('@')[0]||'');
+    }
   }
   if(navigator.onLine===false)applySession('OFFLINE_LOCAL',null);
   window.addEventListener('storage',e=>{
@@ -337,6 +344,6 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
       applySession('SIGNED_OUT',null);
     }
   });
-  ready.then(db=>db?.auth.onAuthStateChange(applySession));
+  ready.then(db=>{if(db)db.auth.onAuthStateChange(applySession);else showWelcome(active,offlineIdentity()?.name);});
 }
 
