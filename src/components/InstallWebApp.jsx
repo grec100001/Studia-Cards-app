@@ -68,7 +68,7 @@ export default function InstallWebApp({ className }) {
         {installed ? "Studia Cards instalado" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
       </button>
       <p className="px-3 pb-2 text-xs text-gray-400">
-        Abra em uma janela própria, com o ícone do Studia Cards.
+        Abra em uma janela própria.
       </p>
       {createPortal(<dialog ref={dialogRef} aria-labelledby="install-title"
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-700 bg-gray-900 p-5 text-gray-200 backdrop:bg-black/70">
@@ -79,7 +79,7 @@ export default function InstallWebApp({ className }) {
           <li><strong>Chrome ou Edge:</strong> use o ícone de instalação na barra de endereços ou a opção de instalar o site no menu.</li>
           <li><strong>Outros navegadores:</strong> procure a opção de instalar ou adicionar à tela inicial.</li>
         </ul>
-        <p className="mt-3 text-xs text-gray-400">A janela instalada precisa de internet para acessar o site e sincronizar os dados.</p>
+        <p className="mt-3 text-xs text-gray-400">O estudo pode continuar sem internet com o aplicativo aberto. A sincronização na nuvem precisa de internet.</p>
         <form method="dialog" className="mt-4 flex justify-end">
           <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Fechar</button>
         </form>
