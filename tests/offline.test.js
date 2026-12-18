@@ -73,15 +73,15 @@ test("online navigation uses the network; scripts are served from the matching b
 });
 
 const accountScript = readFileSync(new URL("../public/conta.js",import.meta.url),"utf8");
-async function accountHarness({ remoteRevision=4, realSession=true }={}) {
+async function accountHarness({ remoteRevision=4, realSession=true, sharedStorage, identity={id:uid,name:"Ana"} }={}) {
   const listeners = new Map(), calls=[], timers=[];
   const node = () => ({hidden:false,open:false,textContent:"",style:{},
     className:"",setAttribute(){},removeAttribute(){},addEventListener(){},append(){},
     replaceChildren(){},showModal(){this.open=true;},close(){this.open=false;},
     focus(){},contains(){return false;},parentElement:{addEventListener(){},contains(){return false;}},
   });
-  const dom = new Map(["cards-account","cards-sync","cards-saved","cards-menu","cards-leave","cards-notice","cards-options"].map(id=>[id,node()]));
-  const saved = new Map([["cards-sync-base:cards:user:"+uid,JSON.stringify({uid,revision:4})]]);
+  const dom = new Map(["cards-account","cards-sync","cards-saved","cards-menu","cards-leave","cards-notice","cards-title","cards-options"].map(id=>[id,node()]));
+  const saved = sharedStorage || new Map([["cards-sync-base:cards:user:"+uid,JSON.stringify({uid,revision:4})]]);
   const navigator = {onLine:false};
   const data = collection("edited offline");
   let selected=null, authCallback;
@@ -101,12 +101,12 @@ async function accountHarness({ remoteRevision=4, realSession=true }={}) {
     setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){},setInterval(){},
   });
   vm.runInContext(accountScript,context);
-  await context.iniciarConta({app:"cards",home:scope,createClient:()=>({auth,from}),authStorageKey:AUTH_STORAGE_KEY,offlineIdentity:()=>({id:uid,name:"Ana"}),
+  await context.iniciarConta({app:"cards",home:scope,createClient:()=>({auth,from}),authStorageKey:AUTH_STORAGE_KEY,offlineIdentity:()=>identity,
     snapshot:()=>data,selectAccount:id=>{selected=id;},hasUnsaved:()=>false,relevantStorageKey:()=>false});
   await new Promise(resolve=>setImmediate(resolve));
   authCallback("INITIAL_SESSION",null);
   const fire=async name=>{for(const fn of listeners.get(name)||[])await fn();};
-  return {calls,navigator,dom,fire,selected:()=>selected,drain:async()=>{while(timers.length)await timers.shift()();}};
+  return {calls,navigator,dom,fire,saved,selected:()=>selected,drain:async()=>{while(timers.length)await timers.shift()();}};
 }
 test("offline edits stay local and sync after reconnection with the same authenticated account",async()=>{
   const h=await accountHarness();
@@ -135,4 +135,20 @@ test("offline changes do not overwrite a newer cloud revision",async()=>{
   await h.drain();
   assert.equal(h.calls.filter(([kind])=>kind==="update").length,0);
   assert.match(h.dom.get("cards-sync").textContent,/comparar versões/);
+});
+
+test("welcome is personalized and appears only once a day for each local profile",async()=>{
+  const first = await accountHarness();
+  assert.equal(first.dom.get("cards-notice").open,true);
+  assert.equal(first.dom.get("cards-title").textContent,"Bem-vindo, Ana!");
+  const repeated = await accountHarness({sharedStorage:first.saved});
+  assert.equal(repeated.dom.get("cards-notice").open,false);
+  const guest = await accountHarness({sharedStorage:first.saved,identity:null,realSession:false});
+  assert.equal(guest.dom.get("cards-title").textContent,"Bem-vindo!");
+  assert.equal(guest.dom.get("cards-notice").open,true);
+  const guestAgain = await accountHarness({sharedStorage:first.saved,identity:null,realSession:false});
+  assert.equal(guestAgain.dom.get("cards-notice").open,false);
+  for (const key of first.saved.keys()) if (key.startsWith("studia-cards:boas-vindas:")) first.saved.set(key,"2000-1-1");
+  const nextDay = await accountHarness({sharedStorage:first.saved});
+  assert.equal(nextDay.dom.get("cards-notice").open,true);
 });
