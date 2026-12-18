@@ -154,7 +154,7 @@ export default function Decks() {
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-white">📚 Todos os Decks</span>
             <span className="text-xs text-indigo-300 bg-indigo-900/40 px-2.5 py-0.5 rounded-full">
-              {getDueCards(cards).length} hoje
+              {getDueCards(cards).length} pendentes
             </span>
           </div>
           <p className="text-xs text-gray-400 mt-2">
@@ -227,7 +227,7 @@ export default function Decks() {
                         🗂️ {deck.name}
                       </span>
                       <span className="text-xs text-indigo-300 bg-indigo-900/40 px-2.5 py-0.5 rounded-full flex-shrink-0">
-                        {deckDue.length} hoje
+                        {deckDue.length} pendentes
                       </span>
                     </div>
                     <p className="text-xs text-gray-400 mt-1.5">
@@ -307,7 +307,7 @@ export default function Decks() {
           </h3>
           <div className="flex items-center gap-3">
             <span className="text-sm text-indigo-400 bg-indigo-900/40 px-3 py-1 rounded-full">
-              {dueFilteredCards.length} para revisar hoje
+              {dueFilteredCards.length} para revisar agora
             </span>
             <Link
               to="/create"
@@ -407,3 +407,4 @@ export default function Decks() {
     </div>
   );
 }
+

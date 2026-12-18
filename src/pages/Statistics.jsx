@@ -65,7 +65,7 @@ export default function Statistics() {
     { label: "Erros", value: incorrect },
   ];
   const stages = [
-    { label: "Novos", count: newCount, color: "bg-slate-400", detail: "Primeira revisão pendente" },
+    { label: "Novos", count: newCount, color: "bg-slate-400", detail: "Primeiro estudo pendente" },
     { label: "Em aprendizagem", count: learning, color: "bg-indigo-400", detail: "Menos de três revisões bem-sucedidas seguidas" },
     { label: "Consolidados", count: established, color: "bg-teal-400", detail: "Três ou mais revisões bem-sucedidas seguidas" },
   ];
@@ -184,3 +184,4 @@ export default function Statistics() {
     </div>
   );
 }
+

@@ -64,6 +64,7 @@ export function calculateSM2(card, quality) {
     ...card,
     repetitions,
     learningStep: 0,
+    reviewCancelled: false,
     easeFactor: parseFloat(easeFactor.toFixed(2)),
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
@@ -74,19 +75,42 @@ export function calculateSM2(card, quality) {
   };
 }
 
-/**
- * Verifica se um card está pronto para revisão hoje
- */
-export function isDueForReview(card) {
-  if (!card.nextReviewDate) return true;
-  return new Date(card.nextReviewDate) <= new Date();
+// Novos cartões entram na fila somente depois da primeira avaliação.
+export function isDueForReview(card, now = Date.now()) {
+  const hasReview = Number.isFinite(Date.parse(card.lastReviewDate)) ||
+    (card.repetitions ?? 0) > 0 || (card.correctReviews ?? 0) + (card.incorrectReviews ?? 0) > 0;
+  const scheduled = Date.parse(card.nextReviewDate);
+  return !card.reviewCancelled && hasReview &&
+    Number.isFinite(scheduled) && scheduled <= now;
 }
 
-/**
- * Filtra os cards devidos para revisão hoje
- */
-export function getDueCards(cards) {
-  return cards.filter(isDueForReview);
+export function getDueCards(cards, now = Date.now()) {
+  return cards.filter(card => isDueForReview(card, now));
+}
+
+export const REVIEW_DELAY_OPTIONS = [
+  { minutes: 10, label: "10 minutos" },
+  { minutes: 30, label: "30 minutos" },
+  { minutes: 60, label: "1 hora" },
+  { minutes: 1440, label: "1 dia" },
+  { minutes: 10080, label: "7 dias" },
+  { minutes: 21600, label: "15 dias" },
+  { minutes: 43200, label: "30 dias" },
+];
+
+export function rescheduleReview(card, minutes, now = Date.now()) {
+  if (!REVIEW_DELAY_OPTIONS.some(option => option.minutes === minutes)) {
+    throw new Error("Prazo de revisão inválido");
+  }
+  return {
+    ...card,
+    reviewCancelled: false,
+    nextReviewDate: new Date(now + minutes * 60000).toISOString(),
+  };
+}
+
+export function cancelReview(card) {
+  return { ...card, reviewCancelled: true, nextReviewDate: null };
 }
 
 /**
@@ -107,3 +131,4 @@ export function reviewIntervalLabel(card, quality) {
   const minutes = Math.round((Date.parse(next.nextReviewDate) - Date.parse(next.lastReviewDate)) / 60000);
   return minutes < 60 ? minutes + " min" : next.interval + (next.interval === 1 ? " dia" : " dias");
 }
+

@@ -38,6 +38,7 @@ export function readCollectionBackup(text) {
         (card.ratingCounts != null && (typeof card.ratingCounts !== "object" || Array.isArray(card.ratingCounts) ||
           Object.entries(card.ratingCounts).some(([key, value]) => !/^[0-5]$/.test(key) || !Number.isSafeInteger(value) || value < 0))) ||
         (card.notes != null && typeof card.notes !== "string") ||
+        (card.reviewCancelled != null && typeof card.reviewCancelled !== "boolean") ||
         (card.imageDataUrl != null &&
           (typeof card.imageDataUrl !== "string" || !/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(card.imageDataUrl)))) {
       throw new Error("A cópia de segurança contém cards inválidos.");
@@ -115,3 +116,4 @@ export function createAnkiExport(collection) {
     ...rows,
   ].join("\n") + "\n";
 }
+

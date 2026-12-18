@@ -8,7 +8,7 @@ const routeEntries = {
   generateBundle: {
     order: "post",
     handler(_, bundle) {
-      for (const route of ["stats", "create", "decks", "study"]) {
+      for (const route of ["stats", "create", "decks", "study", "review"]) {
         this.emitFile({
           type: "asset",
           fileName: route + "/index.html",
@@ -24,3 +24,4 @@ export default defineConfig({
   plugins: [react(), routeEntries],
   base: "/Studia-Cards-app/", // nome do seu repositório no GitHub
 });
+

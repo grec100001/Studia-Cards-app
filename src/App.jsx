@@ -1,13 +1,14 @@
 import ReviewNotifications from "./components/ReviewNotifications";
 import CollectionOptions from "./components/CollectionOptions";
 import { CardsProvider, useCards } from "./hooks/useCards";
-import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { Routes, Route, Link, Navigate, useLocation } from "react-router-dom";
 import { readTopic } from "./utils/afn";
 import Home from "./pages/Home";
 import Study from "./pages/Study";
 import Decks from "./pages/Decks";
 import CreateCard from "./pages/CreateCard";
 import Statistics from "./pages/Statistics";
+import Review from "./pages/Review";
 
 function NavLink({ to, children }) {
   const { pathname } = useLocation();
@@ -39,7 +40,7 @@ function AppContent() {
   const topic = readTopic(search);
   const review = new URLSearchParams(search).get("modo") === "revisar";
   const landing = !topic ? <Home /> : review
-    ? <Study key={topic.id} topic={topic} />
+    ? <Navigate replace to={"/review" + search} />
     : <CreateCard key={topic.id} topic={topic} />;
   const { storageError } = useCards();
   return (
@@ -59,7 +60,8 @@ function AppContent() {
           <NavLink to="/decks">Meus Decks</NavLink>
           <NavLink to="/study">Estudar</NavLink>
           <NavLink to="/create">+ Criar Card</NavLink>
-          <NavLink to="/stats/">Estatísticas</NavLink>
+          <NavLink to="/stats">Estatísticas</NavLink>
+          <NavLink to="/review">Revisão</NavLink>
         </div>
         <div className="col-start-2 row-start-1 md:col-start-3 flex items-start justify-end gap-2"><ReviewNotifications /><CollectionOptions /></div>
       </nav>
@@ -77,6 +79,7 @@ function AppContent() {
           <Route path="/study" element={<Study />} />
           <Route path="/create" element={<CreateCard />} />
           <Route path="/stats" element={<Statistics />} />
+          <Route path="/review" element={<Review key={topic?.id || "all"} topic={topic} />} />
         </Routes>
       </main>
 
@@ -87,3 +90,4 @@ function AppContent() {
     </div>
   );
 }
+
