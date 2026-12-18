@@ -1,10 +1,13 @@
+import { createClient } from "@supabase/supabase-js";
+import { AUTH_STORAGE_KEY, readOfflineIdentity } from "../utils/offlineIdentity";
 import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
 import { mergeCollections, createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 import { isCollectionStorageEvent, readLocalCollection, writeLocalCollection, DEFAULT_DECK_ID } from "../utils/collectionStorage";
 export { DEFAULT_DECK_ID };
 
 const CardsContext = createContext(null);
-let activeAccount = null;
+let activeAccount = typeof navigator !== "undefined" && navigator.onLine === false
+  ? readOfflineIdentity(localStorage)?.id || null : null;
 const unsavedCollections = new Map();
 
 function loadCollection() {
@@ -169,6 +172,9 @@ export function useCards() {
 if (typeof window !== "undefined" && window.iniciarConta) {
   window.iniciarConta({
     app: "cards",
+    createClient,
+    authStorageKey: AUTH_STORAGE_KEY,
+    offlineIdentity: () => readOfflineIdentity(localStorage),
     home: import.meta.env.BASE_URL,
     snapshot: loadCollection,
     selectAccount,
