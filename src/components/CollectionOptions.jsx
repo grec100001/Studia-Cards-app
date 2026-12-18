@@ -3,6 +3,8 @@ import { useCards } from "../hooks/useCards";
 import { createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 import { downloadFile } from "../utils/downloadFile";
 import { getTheme, saveTheme, THEMES } from "../utils/theme";
+import { saveVisualStyle, VISUAL_STYLES } from "../utils/visualStyle";
+import { useVisualStyle } from "../hooks/useVisualStyle";
 import { assertFileSize, IMPORT_LIMITS } from "../utils/importLimits";
 import InstallWebApp from "./InstallWebApp";
 
@@ -15,6 +17,7 @@ export default function CollectionOptions() {
   const fileInput = useRef(null);
   const panelRef = useRef(null);
   const [theme, setTheme] = useState(getTheme);
+  const visualStyle = useVisualStyle();
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -118,6 +121,21 @@ export default function CollectionOptions() {
           <div className="border-t border-gray-800 pt-1">
             <InstallWebApp className={actionClass} />
           </div>
+          <details className="border-t border-gray-800 pt-1">
+            <summary className={`flex cursor-pointer list-none items-center justify-between ${actionClass}`}>
+              Estilo visual
+              <span className="text-xs text-gray-400">{VISUAL_STYLES.find(({ id }) => id === visualStyle)?.label}</span>
+            </summary>
+            <fieldset aria-label="Estilo visual do site" className="grid grid-cols-2 gap-1 px-2 pb-2">
+              {VISUAL_STYLES.map(({ id, label }) => (
+                <label key={id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-200 hover:bg-gray-800">
+                  <input type="radio" name="studia-visual-style" value={id} checked={visualStyle === id}
+                    onChange={() => saveVisualStyle(id)} className="accent-indigo-500" />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          </details>
           <details className="border-t border-gray-800 pt-1">
             <summary className={`flex cursor-pointer list-none items-center justify-between ${actionClass}`}>
               Temas

@@ -257,7 +257,7 @@ export default function CreateCard({ topic }) {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-bold text-white mb-4">Criar Card</h2>
+      <h2 className="studia-page-title text-2xl font-bold text-white mb-4">Criar Card</h2>
       {topic && (
         <section className="mb-5 rounded-xl border border-indigo-500 p-4 break-words">
           <p>Mapa AFN · {topic.label}</p>

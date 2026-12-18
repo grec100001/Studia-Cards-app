@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
 import { getDueCards } from "../utils/sm2";
+import { notificationPanelPosition } from "../utils/notificationLayout";
 
 const key = "studia-review-alerts";
 function load() {
@@ -16,6 +17,8 @@ export default function ReviewNotifications() {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState(false);
   const panel = useRef(null);
+  const bell = useRef(null);
+  const dropdown = useRef(null);
   const pendingSound = useRef(false);
   const seen = useRef(new Set());
   const audio = useRef(null);
@@ -42,6 +45,45 @@ export default function ReviewNotifications() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    function position() {
+      const element = dropdown.current;
+      const anchor = bell.current;
+      if (!element || !anchor) return;
+      const frame = {
+        left: viewport?.offsetLeft ?? 0,
+        top: viewport?.offsetTop ?? 0,
+        width: viewport?.width ?? document.documentElement.clientWidth,
+        height: viewport?.height ?? document.documentElement.clientHeight,
+      };
+      // Keep the whole panel within the viewport; long lists scroll inside it.
+      element.style.maxWidth = Math.max(0, frame.width - 24) + "px";
+      element.style.maxHeight = Math.max(0, frame.height - 24) + "px";
+      const { width, height } = element.getBoundingClientRect();
+      const next = notificationPanelPosition(anchor.getBoundingClientRect(), { width, height }, frame);
+      element.style.left = next.left + "px";
+      element.style.top = next.top + "px";
+    }
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    viewport?.addEventListener("resize", position);
+    viewport?.addEventListener("scroll", position);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(position) : null;
+    if (dropdown.current) observer?.observe(dropdown.current);
+    if (panel.current) observer?.observe(panel.current);
+    const nav = panel.current?.closest("nav");
+    if (nav) observer?.observe(nav);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      viewport?.removeEventListener("resize", position);
+      viewport?.removeEventListener("scroll", position);
+      observer?.disconnect();
+    };
+  }, [open, signature]);
   function beep() {
     const ctx = audio.current;
     if (!ctx || ctx.state !== "running") { pendingSound.current = true; return; }
@@ -108,13 +150,13 @@ export default function ReviewNotifications() {
   const reviewLink = <Link to="/review" onClick={() => { setOpen(false); setNotice(false); }} className="block rounded-lg bg-indigo-600 px-3 py-2 text-center text-sm text-on-accent">Revisar agora</Link>;
   return (
     <div ref={panel} className="relative">
-      <button type="button" aria-label={due.length + " cartões pendentes"} aria-expanded={open}
+      <button ref={bell} type="button" aria-label={due.length + " cartões pendentes"} aria-expanded={open}
         onClick={() => { setOpen(v => !v); setNotice(false); if (settings.sound) { try { const Audio = window.AudioContext || window.webkitAudioContext; if (Audio && (!audio.current || audio.current.state === "closed")) audio.current = new Audio(); audio.current?.resume().catch(() => {}); } catch {} } }}
         className="relative rounded-lg border border-gray-700 px-3 py-2 text-white" title="Revisões pendentes">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
         {due.length > 0 && <span className="absolute -top-2 -right-2 rounded-full bg-red-700 px-1.5 text-xs text-white">{due.length}</span>}
       </button>
-      {open && <section className="absolute right-0 top-full z-40 mt-2 w-64 max-w-[80vw] rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-sm text-white">
+      {open && <section ref={dropdown} className="fixed left-3 top-3 z-[110] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain break-words rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-sm text-white">
         <div className="flex justify-between items-center"><strong>Revisões pendentes</strong><button onClick={() => setOpen(false)} aria-label="Fechar">✕</button></div>
         <p className="my-2">{due.length} cartão(ões) disponível(is)</p>
         {groups.map(d => <p key={d.id} className="text-gray-400">{d.name}: {d.count}</p>)}
@@ -122,7 +164,7 @@ export default function ReviewNotifications() {
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.enabled} onChange={e => change("enabled", e.target.checked)} /> Avisos na aplicação</label>
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.sound} onChange={e => change("sound", e.target.checked)} /> Aviso sonoro</label>
       </section>}
-      {notice && !open && <section role="status" className="fixed right-4 top-24 z-[100] w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
+      {notice && !open && <section role="status" className="studia-notice-toast fixed right-4 top-24 z-[100] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
         <div className="flex justify-between"><strong>Hora de revisar!</strong><button onClick={() => { setNotice(false); }} aria-label="Dispensar aviso">✕</button></div>
         <p className="my-2 text-sm">{due.length} cartão(ões) pendente(s) em seus baralhos.</p>
         {reviewLink}

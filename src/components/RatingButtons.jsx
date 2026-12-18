@@ -13,14 +13,14 @@ export default function RatingButtons({ onRate, card }) {
   const total = counts.reduce((a,b) => a+b, 0);
   const fmt = new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:1});
   return (
-    <div className="flex flex-col items-center gap-2 w-full max-w-2xl">
+    <div className="studia-ratings flex flex-col items-center gap-2 w-full max-w-2xl">
       <p className="text-sm text-gray-400">Como foi? (Avalie sua resposta)</p>
       <div className="flex gap-2 flex-wrap justify-center">
         {ratings.map(({ quality, label, emoji, color }) => (
           <button
             key={quality}
             onClick={() => onRate(quality)}
-            className={`${color} text-on-accent font-medium px-4 py-2 rounded-xl transition-colors text-sm`}
+            className={`studia-rating ${color} text-on-accent font-medium px-4 py-2 rounded-xl transition-colors text-sm`}
           >
             {emoji} {label}
             {card && <span className="block text-xs mt-1">{reviewIntervalLabel(card, quality)}</span>}
