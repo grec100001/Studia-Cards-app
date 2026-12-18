@@ -151,11 +151,29 @@ export default function CollectionOptions() {
       </div>
       <button id="cards-sync" hidden type="button" className="mt-1 w-full text-right text-xs text-indigo-400 hover:underline" />
       <p id="cards-saved" role="status" hidden={storageError} className="mt-1 text-right text-xs text-gray-400">Coleção salva neste navegador</p>
-      <dialog className="cards-dialog" id="cards-notice" aria-labelledby="cards-title">
-        <h2 id="cards-title">Salve sua coleção na nuvem</h2>
-        <p>Faça login para salvar seus baralhos, cartões e revisões automaticamente.</p>
-        <p>Em outro dispositivo, entre com a mesma conta, clique no status de sincronização e escolha <strong>Receber neste aparelho</strong>.</p>
-        <form method="dialog"><button type="submit">Entendi</button></form>
+      <dialog id="cards-notice" aria-labelledby="cards-title" aria-describedby="welcome-message"
+        className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-6 text-gray-200 shadow-xl backdrop:bg-black/70">
+        <h2 id="cards-title" className="text-2xl font-semibold text-white">Bem-vindo!</h2>
+        <p id="welcome-message" className="mt-3 text-sm leading-relaxed text-gray-300">
+          O conhecimento se constrói um dia de cada vez. Com a repetição espaçada, cada revisão fortalece sua memória e transforma o estudo de hoje em aprendizado duradouro.
+        </p>
+        {!/Mac|iPhone|iPad|iPod/.test(navigator.platform || "") && (
+          <p className="mt-4 hidden items-center gap-1.5 border-t border-gray-800 pt-3 text-xs text-gray-400 md:flex md:flex-wrap">
+            Para uma melhor visualização, pressione
+            {document.fullscreenEnabled ? (
+              <button type="button" className="rounded border border-gray-700 px-1.5 py-0.5 font-medium text-gray-200 hover:bg-gray-800"
+                title="Clique para entrar ou sair da tela cheia quando disponível"
+                onClick={() => {
+                  const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+                  action.catch(() => {});
+                }}>F11</button>
+            ) : <kbd className="rounded border border-gray-700 px-1.5 py-0.5 font-sans">F11</kbd>}
+            para alternar a tela cheia.
+          </p>
+        )}
+        <form method="dialog" className="mt-5 flex justify-end">
+          <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Começar</button>
+        </form>
       </dialog>
     </div>
   );
