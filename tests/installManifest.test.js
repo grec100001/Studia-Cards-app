@@ -46,7 +46,9 @@ test("welcome dialog offers F11 guidance without persistent footer clutter", () 
   assert.doesNotMatch(app, /F11|FullscreenHint/);
   assert.match(app, /Studia Cards — Repetição Espaçada/);
   assert.match(options, /Bem-vindo!/);
-  assert.match(options, /pressione/);
+  assert.match(options, /Para uma melhor visualização em tela cheia, pressione/);
+  assert.match(options, /max-w-lg max-h/);
+  assert.match(options, /text-gray-400 md:block/);
   assert.match(options, /F11/);
   assert.match(options, /document\.documentElement\.requestFullscreen\(\)/);
   assert.match(account, /studia-cards:boas-vindas:/);
