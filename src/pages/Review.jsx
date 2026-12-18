@@ -79,10 +79,10 @@ export default function Review({ topic }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="studia-review space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-white">Revisão</h2>
+          <h2 className="studia-page-title text-2xl font-bold text-white">Revisão</h2>
           <p className="mt-1 text-sm text-gray-400">{topic ? topic.label + " · " : ""}{due.length} {due.length === 1 ? "cartão pendente" : "cartões pendentes"} agora</p>
         </div>
         {reviewing && <button onClick={() => selectReview(null, null)} className="rounded-lg border border-gray-700 px-4 py-2 text-sm text-white">← Voltar às revisões</button>}
