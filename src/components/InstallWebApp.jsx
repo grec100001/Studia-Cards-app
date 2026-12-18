@@ -46,6 +46,18 @@ export default function InstallWebApp({ className }) {
       } finally {
         setBusy(false);
       }
+    } else if (typeof navigator.install === "function") {
+      setBusy(true);
+      try {
+        await navigator.install();
+        setInstalled(true);
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        // Unsupported or unavailable installation: show the browser instructions.
+      } finally {
+        setBusy(false);
+      }
     }
     dialogRef.current?.showModal();
   }
@@ -53,21 +65,21 @@ export default function InstallWebApp({ className }) {
   return (
     <>
       <button type="button" className={className} onClick={install} disabled={busy || installed}>
-        {installed ? "Studia Cards instalado" : busy ? "Abrindo instalação…" : "Instalar como aplicativo"}
+        {installed ? "Studia Cards instalado" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
       </button>
       <p className="px-3 pb-2 text-xs text-gray-400">
-        Abra o Studia Cards em uma janela própria, com atalho no computador.
+        Abra em uma janela própria, com o ícone do Studia Cards.
       </p>
       {createPortal(<dialog ref={dialogRef} aria-labelledby="install-title"
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-700 bg-gray-900 p-5 text-gray-200 backdrop:bg-black/70">
         <h2 id="install-title" className="text-lg font-semibold text-white">Instalar Studia Cards</h2>
-        <p className="mt-2 text-sm">Use a opção de aplicativo web do seu navegador para instalar com o ícone do Studia Cards ou baixe um atalho.</p>
+        <p className="mt-2 text-sm">Instale como aplicativo web pelo seu navegador:</p>
+        <ul className="mt-3 space-y-2 text-sm">
+          <li><strong>Firefox:</strong> clique no botão de aplicativos web na barra de endereços.</li>
+          <li><strong>Chrome ou Edge:</strong> use o ícone de instalação na barra de endereços ou a opção de instalar o site no menu.</li>
+          <li><strong>Outros navegadores:</strong> procure a opção de instalar ou adicionar à tela inicial.</li>
+        </ul>
         <p className="mt-3 text-xs text-gray-400">A janela instalada precisa de internet para acessar o site e sincronizar os dados.</p>
-        <a href={import.meta.env.BASE_URL + "studia-atalho.html"} download="Studia Cards.html"
-          className="mt-4 block w-full rounded-lg border border-gray-700 px-3 py-2 text-center text-sm font-medium text-white hover:bg-gray-800">
-          Baixar
-        </a>
-        <p className="mt-1 text-xs text-gray-400">Abra o arquivo baixado para acessar o Studia Cards no navegador.</p>
         <form method="dialog" className="mt-4 flex justify-end">
           <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Fechar</button>
         </form>
