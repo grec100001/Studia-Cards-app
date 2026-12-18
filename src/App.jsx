@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import ReviewNotifications from "./components/ReviewNotifications";
 import CollectionOptions from "./components/CollectionOptions";
 import { CardsProvider, useCards } from "./hooks/useCards";
@@ -46,6 +47,16 @@ function AppContent() {
     ? <Navigate replace to={"/review" + search} />
     : <CreateCard key={topic.id} topic={topic} />;
   const { storageError, accountScope } = useCards();
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
@@ -71,6 +82,11 @@ function AppContent() {
 
       {/* Conteúdo */}
       <main className="flex-1 w-full min-w-0 px-4 sm:px-8 md:px-[min(6vw,2cm)] py-8">
+        {!online && (
+          <p role="status" className="mb-4 rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-300">
+            Modo offline · a sincronização será retomada quando a conexão voltar.
+          </p>
+        )}
         {storageError && (
           <p role="alert" className="mb-4 rounded-lg border border-amber-700 px-4 py-3 text-sm text-amber-200">
             O navegador não conseguiu salvar as mudanças. Exporte uma cópia de segurança antes de fechar a página.
