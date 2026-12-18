@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
 import { useReviewClock } from "../hooks/useReviewClock";
+import { useVisualStyle } from "../hooks/useVisualStyle";
 import { getStudyStatistics } from "../utils/statistics";
 
 const number = new Intl.NumberFormat("pt-BR");
@@ -9,6 +10,7 @@ const accuracyPercent = new Intl.NumberFormat("pt-BR", { style: "percent", maxim
 
 export default function Statistics() {
   const { cards, decks } = useCards();
+  const glass = useVisualStyle() === "glass";
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
   const scopedCards = selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards;
@@ -26,9 +28,9 @@ export default function Statistics() {
     { label: "Sem revisão agendada", tone: "muted", value: unscheduled, detail: "Cartões estudados sem revisão ativa." },
   ];
   const stages = [
-    { label: "Nunca estudados", tone: "new", count: newCount, detail: "Ainda sem nenhuma avaliação." },
-    { label: "Em aprendizagem", tone: "learning", count: learning, detail: "Já avaliados, com menos de três acertos seguidos." },
-    { label: "Consolidados", tone: "established", count: established, detail: "Três ou mais acertos consecutivos; ainda podem precisar de revisão." },
+    { label: "Nunca estudados", tone: "new", color: "bg-slate-400", count: newCount, detail: "Ainda sem nenhuma avaliação." },
+    { label: "Em aprendizagem", tone: "learning", color: "bg-indigo-400", count: learning, detail: "Já avaliados, com menos de três acertos seguidos." },
+    { label: "Consolidados", tone: "established", color: "bg-teal-400", count: established, detail: "Três ou mais acertos consecutivos; ainda podem precisar de revisão." },
   ];
 
   return (
@@ -64,7 +66,7 @@ export default function Statistics() {
         </div>
       ) : (
         <>
-          <dl className="stats-metrics grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 lg:col-span-2">
+          <dl className={`stats-metrics grid grid-cols-2 gap-3 md:grid-cols-3 lg:col-span-2 ${glass ? "xl:grid-cols-6" : ""}`}>
             {metrics.map(({ label, value, detail, tone }) => (
               <div key={label} data-tone={tone} className="stats-metric rounded-xl border border-gray-800 bg-gray-900 p-3">
                 <dt className="text-sm text-gray-400">{label}</dt>
@@ -75,10 +77,10 @@ export default function Statistics() {
           </dl>
 
           <section aria-labelledby="accuracy-label" className="stats-panel rounded-xl border border-gray-800 bg-gray-900 p-4">
-            <div className="mb-3">
+            <div className={glass ? "mb-3" : "mb-3 flex flex-wrap items-baseline justify-between gap-1"}>
               <h3 id="accuracy-label" className="stats-panel-title font-semibold text-white">Porcentagem de acertos</h3>
               {accuracy !== null && (
-                <p className="stats-hero-number mt-1 font-semibold tabular-nums" data-accuracy={accuracy < 0.5 ? "low" : accuracy < 0.7 ? "medium" : "high"}>{accuracyPercent.format(accuracy)}</p>
+                <span className={glass ? "stats-hero-number mt-1 block font-semibold tabular-nums" : "text-lg font-semibold tabular-nums text-white"} data-accuracy={accuracy < 0.5 ? "low" : accuracy < 0.7 ? "medium" : "high"}>{accuracyPercent.format(accuracy)}</span>
               )}
             </div>
             {accuracy === null ? (
@@ -102,7 +104,7 @@ export default function Statistics() {
               {ratings.map(r => (
                 <div key={r.label} className="stats-rating-row text-sm text-gray-300">
                   <span>{r.label}</span>
-                  <div className="stats-track h-2.5 rounded-full bg-gray-800 overflow-hidden" aria-hidden="true">
+                  <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
                     <div className={`h-full ${r.color}`} style={{ width: `${classified ? r.count / classified * 100 : 0}%` }} />
                   </div>
                   <span className="stats-rating-value tabular-nums">{number.format(r.count)} · {classified ? accuracyPercent.format(r.count / classified) : "0%"}</span>
@@ -116,28 +118,34 @@ export default function Statistics() {
           </section>
 
           <section aria-labelledby="study-progress" className="stats-panel rounded-xl border border-gray-800 bg-gray-900 p-4">
-            <h3 id="study-progress" className="stats-panel-title font-semibold text-white">Progresso de estudo</h3>
-            <p className="stats-hero-number mt-1 font-semibold tabular-nums">{percent.format(studied / total)}</p>
-            <p className="mb-3 text-sm tabular-nums text-gray-300">{number.format(studied)} de {number.format(total)} cards já estudados</p>
-
-            <div className="stats-progress-body">
-              <div className="stats-ring" aria-hidden="true"
+            <div className={glass ? "" : "mb-2 flex flex-wrap items-baseline justify-between gap-1"}>
+              <h3 id="study-progress" className="stats-panel-title font-semibold text-white">Progresso de estudo</h3>
+              {glass ? <>
+                <p className="stats-hero-number mt-1 font-semibold tabular-nums">{percent.format(studied / total)}</p>
+                <p className="mb-3 text-sm tabular-nums text-gray-300">{number.format(studied)} de {number.format(total)} cards já estudados</p>
+              </> : <p className="text-sm tabular-nums text-gray-300">{number.format(studied)} de {number.format(total)} cards já estudados · {percent.format(studied / total)}</p>}
+            </div>
+            {!glass && <div aria-hidden="true" className="mb-3 flex h-3 overflow-hidden rounded-full bg-gray-800">
+              {stages.map(({ label, count, color }) => <div key={label} className={color} style={{ width: `${count / total * 100}%` }} />)}
+            </div>}
+            <div className={glass ? "stats-progress-body" : ""}>
+              {glass && <div className="stats-ring" aria-hidden="true"
                 style={{ "--stage-new-end": `${newCount / total * 100}%`, "--stage-learning-end": `${(newCount + learning) / total * 100}%` }}>
                 <div className="stats-ring-center">
                   <span className="text-2xl font-bold tabular-nums text-white">{number.format(total)}</span>
                   <span className="text-xs text-gray-400">cards</span>
                 </div>
-              </div>
-              <dl className="stats-stages">
-                {stages.map(({ label, count, tone, detail }) => (
-                  <div key={label} className="stats-stage">
+              </div>}
+              <dl className={glass ? "stats-stages" : "grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1"}>
+                {stages.map(({ label, count, tone, color, detail }) => (
+                  <div key={label} className={glass ? "stats-stage" : ""}>
                     <dt className="flex items-center gap-2 text-sm font-medium text-gray-200">
-                      <span aria-hidden="true" data-tone={tone} className="stats-stage-dot size-2.5 shrink-0 rounded-full" />
+                      <span aria-hidden="true" data-tone={tone} className={`size-2.5 shrink-0 rounded-full ${glass ? "stats-stage-dot" : color}`} />
                       {label}
                     </dt>
                     <dd className="mt-1 pl-[1.125rem] text-sm text-gray-400">
-                      <span className="font-semibold tabular-nums text-white">{number.format(count)} · {percent.format(count / total)}</span>
-                      <span className="block text-xs">{detail}</span>
+                      <span className="font-semibold tabular-nums text-white">{number.format(count)}{glass ? ` · ${percent.format(count / total)}` : ""}</span>
+                      <span className={glass ? "block text-xs" : "block"}>{detail}</span>
                     </dd>
                   </div>
                 ))}
