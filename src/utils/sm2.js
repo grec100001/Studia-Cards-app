@@ -1,5 +1,5 @@
 /**
- * Algoritmo SM-2 (SuperMemo 2)
+ * Modelo híbrido de revisão: SM-2 (SuperMemo 2) adaptado e etapas de aprendizagem.
  * Calcula o próximo intervalo de revisão com base na nota do usuário.
  *
  * @param {Object} card - O card atual com seus metadados de repetição
@@ -51,10 +51,11 @@ export function calculateSM2(card, quality) {
   } else if (quality === 5) {
     interval = Math.max(30, interval);
   } else if (quality === 4) {
-    interval = Math.max(10, interval);
+    // Fácil sempre agenda a próxima revisão para daqui a 10 dias.
+    interval = 10;
   }
-  // Preserve longer mature-card intervals and avoid shrinking after early graduation.
-  if (!shortMinutes && quality >= 4 && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
+  // Fácil demais mantém os intervalos adaptativos e evita regressão.
+  if (quality === 5 && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
   if (quality === 3) interval = 1;
   const nextReviewDate = new Date();
   if (shortMinutes) nextReviewDate.setTime(nextReviewDate.getTime() + shortMinutes * 60000);
