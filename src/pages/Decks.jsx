@@ -79,7 +79,7 @@ export default function Decks() {
   const activeDeck = selectedDeckId === "all" ? null : deckMap[selectedDeckId];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <DeckImportDialog
         dialogRef={importDialogRef}
         onImport={(deck, count) => {
