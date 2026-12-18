@@ -79,7 +79,7 @@ export default function Review({ topic }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-white">Revisão</h2>
@@ -90,19 +90,19 @@ export default function Review({ topic }) {
       {feedback && <p role="status" className="rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm text-gray-300">{feedback}</p>}
 
       {reviewing && currentCard ? (
-        <div className="flex flex-col items-center gap-6">
+        <div className="flex flex-col items-center gap-4">
           <p className="text-sm text-gray-400">{decks.find(deck => deck.id === currentCard.deckId)?.name}{selectedDeck && selectedCardId === null ? ` · ${selectedDeck.cards.length} pendente(s)` : ""}</p>
           <StudyCard key={currentCard.id} card={currentCard} onRate={handleRate}
             onNotesChange={notes => updateCard({ ...currentCard, notes })} />
           <ReviewActions key={"actions-" + currentCard.id} card={currentCard} onDelay={handleDelay} onCancel={handleCancel} />
         </div>
       ) : reviewing ? (
-        <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center">
+        <div className="rounded-xl border border-gray-800 bg-gray-900 p-5 text-center">
           <h3 className="text-lg font-semibold text-white">Nenhuma revisão pendente neste filtro.</h3>
           <button onClick={() => selectReview(null, null)} className="mt-3 text-indigo-400 underline">Voltar aos baralhos</button>
         </div>
       ) : !groups.length ? (
-        <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center">
+        <div className="rounded-xl border border-gray-800 bg-gray-900 p-5 text-center">
           <h3 className="text-lg font-semibold text-white">Você está em dia!</h3>
           <p className="mt-2 text-sm text-gray-400">Os cartões aparecerão aqui quando chegar o horário da revisão.</p>
           <Link to="/study" className="mt-4 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-on-accent">Estudar qualquer baralho</Link>
