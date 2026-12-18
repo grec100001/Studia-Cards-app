@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url));
+const manifest = JSON.parse(read("public/manifest.webmanifest"));
+test("web app is scoped to its repository and opens without browser tabs", () => {
+  const hostedManifest = "https://example.com/Studia-Cards-app/manifest.webmanifest";
+  for (const field of ["id", "scope", "start_url"]) {
+    assert.equal(new URL(manifest[field], hostedManifest).pathname, "/Studia-Cards-app/");
+  }
+  assert.equal(manifest.display, "standalone");
+  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest"/);
+});
+test("manifest ships correctly sized icons on the same host", () => {
+  assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192","512x512"]);
+  for (const icon of manifest.icons) {
+    assert.match(icon.src, /^studia-icon-\d+\.png$/);
+    const png = read("public/" + icon.src);
+    assert.equal(png.subarray(1,4).toString(), "PNG");
+    assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), icon.sizes);
+  }
+});

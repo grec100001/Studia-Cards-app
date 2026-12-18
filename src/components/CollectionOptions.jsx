@@ -3,6 +3,7 @@ import { useCards } from "../hooks/useCards";
 import { createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 import { downloadFile } from "../utils/downloadFile";
 import { getTheme, saveTheme, THEMES } from "../utils/theme";
+import InstallWebApp from "./InstallWebApp";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
 
@@ -112,6 +113,9 @@ export default function CollectionOptions() {
           <p id="restore-progress-help" className="px-3 pb-2 text-xs text-gray-400">
             Adiciona à coleção os baralhos e cards da cópia que ainda faltam, com o progresso salvo.
           </p>
+          <div className="border-t border-gray-800 pt-1">
+            <InstallWebApp className={actionClass} />
+          </div>
           <details className="border-t border-gray-800 pt-1">
             <summary className={`flex cursor-pointer list-none items-center justify-between ${actionClass}`}>
               Temas
