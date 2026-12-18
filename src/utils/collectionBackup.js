@@ -98,9 +98,14 @@ function getCardRows({ cards, decks }) {
   ]);
 }
 
+// Spreadsheet applications may interpret untrusted cells as formulas even inside quotes.
+function spreadsheetText(text) {
+  return /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(text) ? "'" + text : text;
+}
+
 export function createCsvExport(collection) {
   return getCardRows(collection)
-    .map((row) => row.map(quoteField).join(",") + "\r\n")
+    .map((row) => row.map(value => quoteField(spreadsheetText(value))).join(",") + "\r\n")
     .join("");
 }
 

@@ -99,6 +99,7 @@ export default function DeckExportDialog({ dialogRef, activeDeckId }) {
             {Object.entries(formats).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
+        {format === "csv" && <p className="text-xs text-gray-400">O CSV protege campos que parecem fórmulas. Para preservar o texto original integralmente, use o backup JSON ou o TXT para Anki.</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" onClick={() => dialogRef.current.close()}
             className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-gray-800">

@@ -3,6 +3,7 @@ import OccludedImage from "../components/OccludedImage";
 import DailyNotice from "../components/DailyNotice";
 import PromptGuide from "../components/PromptGuide";
 import { useCards } from "../hooks/useCards";
+import { assertFileSize, assertImageFiles, assertTextSize, IMPORT_LIMITS } from "../utils/importLimits";
 import { parseCardCsv } from "../utils/cardCsv";
 import { initCardSM2 } from "../utils/sm2";
 import {
@@ -90,6 +91,7 @@ export default function CreateCard({ topic }) {
     setError("");
     setMissingImage(null);
     try {
+      assertTextSize(text, IMPORT_LIMITS.text);
       const cards = parse(text, images, assignments);
       setDraftCards(cards.map((card, index) => ({ ...card, tempId: index })));
     } catch (err) {
@@ -111,15 +113,16 @@ export default function CreateCard({ topic }) {
     setSelectedFileName(file.name);
     setError("");
     try {
+      assertFileSize(file, IMPORT_LIMITS.text);
       const text = await file.text();
       const isCsv = /\.csv$/i.test(file.name);
       setImportText(isCsv ? "" : text);
       const assignments = new Map();
       setImageAssignments(assignments);
       previewCards(text, { parse: isCsv ? parseCardCsv : parseFlashcardResponse, assignments });
-    } catch {
+    } catch (err) {
       setDraftCards([]);
-      setError("Não foi possível ler o arquivo. Selecione-o novamente.");
+      setError(err.message || "Não foi possível ler o arquivo. Selecione-o novamente.");
     } finally {
       setReadingFile(false);
     }
@@ -137,6 +140,7 @@ export default function CreateCard({ topic }) {
     setReadingFile(true);
     setError("");
     try {
+      assertImageFiles(files);
       const images = new Map();
       for (const file of files) {
         if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {

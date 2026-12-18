@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useCards } from "../hooks/useCards";
 import { parseCardCsv } from "../utils/cardCsv";
 import { parseFlashcardResponse } from "../utils/flashcardPrompt";
+import { assertFileSize, IMPORT_LIMITS } from "../utils/importLimits";
 import { initCardSM2 } from "../utils/sm2";
 
 async function readDeckCards(file) {
+  assertFileSize(file, IMPORT_LIMITS.text);
   const text = (await file.text()).trim();
   if (/^<(?:!doctype\s+html|html)\b/i.test(text)) {
     throw new Error("Selecione um arquivo CSV, TSV ou JSON com os cards.");

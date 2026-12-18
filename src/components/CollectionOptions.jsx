@@ -3,6 +3,7 @@ import { useCards } from "../hooks/useCards";
 import { createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
 import { downloadFile } from "../utils/downloadFile";
 import { getTheme, saveTheme, THEMES } from "../utils/theme";
+import { assertFileSize, IMPORT_LIMITS } from "../utils/importLimits";
 import InstallWebApp from "./InstallWebApp";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
@@ -61,6 +62,7 @@ export default function CollectionOptions() {
     setError("");
     setMessage("");
     try {
+      assertFileSize(file, IMPORT_LIMITS.backup);
       const { cards: addedCards, decks: addedDecks } = importCollection(readCollectionBackup(await file.text()));
       setMessage(addedCards || addedDecks
         ? `Importados: ${addedCards} card(s) e ${addedDecks} baralho(s).`
