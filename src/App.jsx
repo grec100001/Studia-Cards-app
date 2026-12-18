@@ -103,8 +103,15 @@ function AppContent() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center text-gray-600 text-[10px] py-4">
-        Studia Cards — Repetição Espaçada • 2026
+      <footer className="grid items-center px-4 py-4 text-center text-gray-600 text-[10px] md:grid-cols-[1fr_auto_1fr] md:px-6">
+        <span className="md:col-start-2">Studia Cards — Repetição Espaçada • 2026</span>
+        {!/Mac|iPhone|iPad|iPod/.test(navigator.platform || "") && (
+          <span className="hidden items-center gap-1.5 justify-self-end text-gray-400 text-xs md:inline-flex"
+            title="Pressione F11 novamente para sair da tela cheia, quando disponível no navegador.">
+            <kbd className="rounded border border-gray-700 px-1.5 py-0.5 font-sans font-medium">F11</kbd>
+            Tela cheia
+          </span>
+        )}
       </footer>
     </div>
   );
