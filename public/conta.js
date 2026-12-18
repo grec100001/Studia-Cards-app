@@ -302,7 +302,7 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     const key='studia-cards:boas-vindas:'+(uid?'user:'+encodeURIComponent(uid):'guest');
     if(welcomeShown.get(key)===today)return;
     try{if(localStorage.getItem(key)===today)return;}catch{}
-    title.textContent=uid && name && name!=='Conta'?'Bem-vindo, '+name+'!':'Bem-vindo!';
+    title.textContent=uid && name && name!=='Conta'?'Bem-vindo, '+name.toLocaleUpperCase('pt-BR')+'!':'Bem-vindo!';
     notice.showModal();
     welcomeShown.set(key,today);
     try{localStorage.setItem(key,today);}catch{}
