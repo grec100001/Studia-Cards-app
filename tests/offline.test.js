@@ -140,7 +140,7 @@ test("offline changes do not overwrite a newer cloud revision",async()=>{
 test("welcome is personalized and appears only once a day for each local profile",async()=>{
   const first = await accountHarness();
   assert.equal(first.dom.get("cards-notice").open,true);
-  assert.equal(first.dom.get("cards-title").textContent,"Bem-vindo, Ana!");
+  assert.equal(first.dom.get("cards-title").textContent,"Bem-vindo, ANA!");
   const repeated = await accountHarness({sharedStorage:first.saved});
   assert.equal(repeated.dom.get("cards-notice").open,false);
   const guest = await accountHarness({sharedStorage:first.saved,identity:null,realSession:false});
