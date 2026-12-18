@@ -1,82 +1,67 @@
 import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
 import { mergeCollections, createCollectionBackup, readCollectionBackup } from "../utils/collectionBackup";
-
-const COLLECTION_STORAGE_KEY = "flashcard-app-collection";
-const STORAGE_KEY = "flashcard-app-cards";
-const DECKS_STORAGE_KEY = "flashcard-app-decks";
-
-export const DEFAULT_DECK_ID = "geral";
-
-const DEFAULT_DECKS = [
-  { id: DEFAULT_DECK_ID, name: "Geral", createdAt: 0 },
-];
-
-function loadDecks() {
-  try {
-    const saved = localStorage.getItem(DECKS_STORAGE_KEY);
-    if (!saved) return DEFAULT_DECKS;
-    const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_DECKS;
-  } catch {
-    return DEFAULT_DECKS;
-  }
-}
-
-function loadCards(fallbackDeckId) {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return [];
-    const parsed = JSON.parse(saved);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((card) => ({
-      ...card,
-      deckId: card.deckId || fallbackDeckId,
-    }));
-  } catch {
-    return [];
-  }
-}
+import { isCollectionStorageEvent, readLocalCollection, writeLocalCollection, DEFAULT_DECK_ID } from "../utils/collectionStorage";
+export { DEFAULT_DECK_ID };
 
 const CardsContext = createContext(null);
+let activeAccount = null;
+const unsavedCollections = new Map();
 
 function loadCollection() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY));
-    if (Array.isArray(saved?.decks) && saved.decks.length && Array.isArray(saved.cards)) return saved;
-  } catch {
-    // Use the original storage format if the collection cannot be read.
-  }
-  const decks = loadDecks();
-  return { decks, cards: loadCards(decks[0].id) };
+  return readLocalCollection(localStorage, activeAccount);
+}
+
+function selectAccount(uid) {
+  uid = uid || null;
+  if (uid === activeAccount) return;
+  activeAccount = uid;
+  window.dispatchEvent(new Event("studia-account-changed"));
 }
 
 export function CardsProvider({ children }) {
-  const [collection, setCollection] = useState(loadCollection);
-  const [storageError, setStorageError] = useState(false);
+  const [collection, setCollection] = useState(() => unsavedCollections.get(activeAccount) ?? loadCollection());
+  const [storageError, setStorageError] = useState(() => unsavedCollections.has(activeAccount));
+  const [accountScope, setAccountScope] = useState(() => activeAccount);
   const current = useRef(collection);
   const { cards, decks } = collection;
 
-  // Map links may open a second tab. Keep both collections current.
+  // Keep tabs in the same account up to date; ignore other accounts.
   useEffect(() => {
     function refresh(event) {
-      if (event.key !== COLLECTION_STORAGE_KEY || !event.newValue || storageError) return;
+      if (!isCollectionStorageEvent(localStorage, event.key, activeAccount) || !event.newValue || storageError) return;
       const next = loadCollection();
       current.current = next;
       setCollection(next);
     }
+    function onAccountChanged() {
+      const next = unsavedCollections.get(activeAccount) ?? loadCollection();
+      current.current = next;
+      setAccountScope(activeAccount);
+      setStorageError(unsavedCollections.has(activeAccount));
+      setCollection(next);
+    }
     window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, [storageError]);
+    window.addEventListener("studia-account-changed", onAccountChanged);
+    if (accountScope !== activeAccount) onAccountChanged();
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("studia-account-changed", onAccountChanged);
+    };
+  }, [storageError, accountScope]);
 
   function saveCollection(next, requirePersistence = false) {
+    // An async import or old dialog must never write into a different account.
+    if (accountScope !== activeAccount) throw new Error("A conta mudou. Repita a operação na conta atual.");
     try {
-      localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(next));
+      writeLocalCollection(localStorage, accountScope, next);
+      unsavedCollections.delete(accountScope);
       setStorageError(false);
       window.dispatchEvent(new Event("studia-collection-saved"));
     } catch {
       if (requirePersistence) {
         throw new Error("Não foi possível salvar a cópia neste navegador. Verifique o espaço disponível.");
       }
+      unsavedCollections.set(accountScope, next);
       setStorageError(true);
     }
     current.current = next;
@@ -163,6 +148,7 @@ export function CardsProvider({ children }) {
     cards,
     decks,
     storageError,
+    accountScope,
     importCollection,
     addCards,
     updateCard,
@@ -185,10 +171,25 @@ if (typeof window !== "undefined" && window.iniciarConta) {
     app: "cards",
     home: import.meta.env.BASE_URL,
     snapshot: loadCollection,
+    selectAccount,
+    hasUnsaved: () => unsavedCollections.has(activeAccount),
+    relevantStorageKey: (key, uid) => isCollectionStorageEvent(localStorage, key, uid),
+    guestSnapshot: () => readLocalCollection(localStorage, null),
+    importGuest(uid) {
+      if (!uid || activeAccount !== uid) throw new Error("A conta mudou.");
+      if (unsavedCollections.has(uid)) throw new Error("Exporte as alterações não salvas antes de importar.");
+      const guest = readLocalCollection(localStorage, null);
+      const next = mergeCollections(loadCollection(), guest);
+      writeLocalCollection(localStorage, uid, next);
+      window.dispatchEvent(new Event("studia-account-changed"));
+      window.dispatchEvent(new Event("studia-collection-saved"));
+    },
     describe: value => value.decks.length + " baralhos, " + value.cards.length + " cartões",
-    apply(value) {
+    apply(value, uid) {
+      if (!uid || activeAccount !== uid) throw new Error("A conta mudou.");
+      if (unsavedCollections.has(uid)) throw new Error("Exporte as alterações não salvas antes de receber.");
       const collection = readCollectionBackup(createCollectionBackup(value));
-      localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(collection));
+      writeLocalCollection(localStorage, uid, collection);
     },
   });
 }

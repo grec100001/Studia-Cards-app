@@ -1,6 +1,6 @@
 const cardsProject = { url: 'https://inpgivqtczajzwblonfu.supabase.co', publishableKey: 'sb_publishable_uJQI16uBpsY6p3JkN0AVRw_108fYIxB' };
 
-async function iniciarConta({app, snapshot, apply, describe, home}) {
+async function iniciarConta({app, snapshot, apply, describe, home, selectAccount, guestSnapshot, importGuest, hasUnsaved, relevantStorageKey}) {
   if (!cardsProject.url || !cardsProject.publishableKey) return;
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cardsProject.url) ||
       !cardsProject.publishableKey.startsWith('sb_publishable_')) return;
@@ -8,7 +8,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     const observer=new MutationObserver(()=>{
       if(document.getElementById('cards-account')){
         observer.disconnect();
-        iniciarConta({app,snapshot,apply,describe,home});
+        iniciarConta({app,snapshot,apply,describe,home,selectAccount,guestSnapshot,importGuest,hasUnsaved,relevantStorageKey});
       }
     });
     observer.observe(document.getElementById('root'),{childList:true,subtree:true});
@@ -50,7 +50,14 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
   const checkedResult=({data,error})=>{if(error)throw error;return data};
   const status=document.getElementById('cards-sync');
   const account=document.getElementById('cards-account');
-  const baseKey='cards-sync-base:'+app;
+  const legacyBaseKey='cards-sync-base:'+app;
+  const baseKey=uid=>legacyBaseKey+':user:'+encodeURIComponent(uid);
+  function readBase(uid) {
+    const scoped=JSON.parse(localStorage.getItem(baseKey(uid))||'null');
+    if(scoped?.uid===uid)return scoped;
+    const previous=JSON.parse(localStorage.getItem(legacyBaseKey)||'null');
+    return previous?.uid===uid?previous:null;
+  }
   let active=null, busy=false, queued=false, last='', retry=0;
   const empty=data=>!data.cards.length && data.decks.length===1 && data.decks[0].id==='geral' && data.decks[0].name==='Geral';
   // PostgreSQL jsonb can reorder the properties of each card.
@@ -62,7 +69,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     if(status && status.textContent!==message)status.textContent=message;
   }
   function remember(uid,revision,data){
-    localStorage.setItem(baseKey,JSON.stringify({uid,revision}));
+    localStorage.setItem(baseKey(uid),JSON.stringify({uid,revision}));
     last=encode(data);
     retry=0;
     show(encode(snapshot())===last?'Salvo na nuvem':'Envio pendente · nova tentativa automática');
@@ -73,7 +80,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
   }
   async function save(db){
     const uid=active;
-    if(!uid || Date.now()<retry)return;
+    if(!uid || Date.now()<retry || hasUnsaved())return;
     if(busy){queued=true;return;}
     busy=true;
     try {
@@ -84,7 +91,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
         }
         return;
       }
-      const base=JSON.parse(localStorage.getItem(baseKey)||'null');
+      const base=readBase(uid);
       if(base && base.uid!==uid)return conflict();
       show('Salvando…');
       const remote=checkedResult(await db.from('estudos_afn').select('payload,revision')
@@ -97,7 +104,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
       if((remote?.revision??0)!==(base?.revision??0) || (remote && empty(data)))return conflict();
       if(!remote && empty(data)){
         last=encoded;
-        show('Salvamento automático ativo');
+        show(guestSnapshot && !empty(guestSnapshot())?'Coleção sem login disponível · comparar versões':'Salvamento automático ativo');
         return;
       }
       if(checkedResult(await db.auth.getSession()).session?.user.id!==uid ||
@@ -128,7 +135,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     window.addEventListener('studia-collection-saved',()=>{
       if(active && retry!==Infinity){show('Salvando…');schedule();}
     });
-    window.addEventListener('storage',e=>{if(e.key==='flashcard-app-collection')schedule();});
+    window.addEventListener('storage',e=>{if(active && relevantStorageKey(e.key,active))schedule();});
     document.addEventListener('visibilitychange',()=>save(db));
     window.addEventListener('online',()=>{if(retry!==Infinity)retry=0; schedule();});
     setInterval(()=>{if(active && retry>0 && retry!==Infinity && !document.hidden)save(db);},4000);
@@ -145,8 +152,9 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
     const session=checkedResult(await db.auth.getSession()).session;
     if(!session){
-      note.textContent='Ao entrar, seus baralhos, cartões, imagens e revisões serão salvos automaticamente na sua conta.';
+      note.textContent='Cada conta tem sua própria coleção. Os cartões criados sem login ficam separados e podem ser importados pela conta após entrar.';
       panel.prepend(button('Entrar com Google',async()=>{
+        if(hasUnsaved()) {note.textContent='Exporte o progresso não salvo antes de entrar.';return;}
         const redirectTo=new URL(home,location.origin);
         if(location.pathname===redirectTo.pathname && location.search.includes('afn=')){
           sessionStorage.setItem('cards-voltar',location.search);
@@ -188,9 +196,19 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     panel.prepend(info);
     note.textContent=retry===Infinity?'Escolha qual versão manter.':status.textContent;
     const unchanged=async()=>{
-      if(checkedResult(await db.auth.getSession()).session?.user.id!==uid ||
-         encode(snapshot())!==encode(local))throw Error('Atualize a comparação');
+      if(hasUnsaved() || checkedResult(await db.auth.getSession()).session?.user.id!==uid ||
+         active!==uid || encode(snapshot())!==encode(local))throw Error('Atualize a comparação');
     };
+    if(guestSnapshot && importGuest && !empty(guestSnapshot())) {
+      panel.insertBefore(button('Importar coleção sem login',async()=>{
+        if(!confirm('Copiar a coleção sem login para '+label+'? Os cartões poderão ser sincronizados nesta conta. A cópia original será mantida.'))return;
+        await unchanged();
+        importGuest(uid);
+        panel.close();
+        if(retry===Infinity)show('Sincronização pausada · comparar versões');
+        else setTimeout(()=>save(db),0);
+      }),close);
+    }
     const send=button('Manter versão deste aparelho',async()=>{
       if(!confirm('Enviar '+describe(local)+' para '+label+'? '+(remote?'Isso substitui a cópia na nuvem.':'')))return;
       await unchanged();
@@ -199,6 +217,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
         .eq('owner',uid).eq('app',app).eq('revision',remote.revision)
         :table.insert({owner:uid,app,payload:local});
       const saved=checkedResult(await change.select('revision').single());
+      if(active!==uid)return;
       remember(uid,saved.revision,local);
       panel.replaceChildren(note,close);
       note.textContent='Cópia enviada. No outro aparelho, clique no status de sincronização e escolha “Receber neste aparelho”.';
@@ -208,8 +227,8 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
       if(!confirm('Substituir os dados locais deste aplicativo pelos da conta '+label+'? Uma cópia anterior ficará neste navegador.'))return;
       if(checkedResult(await query())?.revision!==remote.revision)throw Error('Versão alterada');
       await unchanged();
-      localStorage.setItem('cards-anterior-'+app,encode(local));
-      apply(remote.payload);
+      localStorage.setItem('cards-anterior-'+app+':user:'+encodeURIComponent(uid),encode(local));
+      apply(remote.payload,uid);
       remember(uid,remote.revision,remote.payload);
       location.reload();
     }),close);
@@ -244,9 +263,10 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     leave.disabled=true;
     try{
       const db=await ready;
+      if(hasUnsaved()){show('Exporte o progresso não salvo antes de sair');return;}
       await save(db);
       if((busy || encode(snapshot())!==last) &&
-        !confirm('Há alterações sem confirmação na nuvem. Sair e manter a cópia local neste navegador?'))return;
+        !confirm('Há alterações sem confirmação na nuvem. Sair e manter a cópia local separada para esta conta neste navegador?'))return;
       checkedResult(await db.auth.signOut({scope:'local'}));
       toggleMenu(false);
       account.focus();
@@ -262,6 +282,7 @@ async function iniciarConta({app, snapshot, apply, describe, home}) {
     }
     if(uid!==active){
       active=uid;
+      selectAccount(uid);
       toggleMenu(false);
       if(panel.open)panel.close();
       retry=0;

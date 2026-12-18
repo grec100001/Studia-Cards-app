@@ -45,7 +45,7 @@ function AppContent() {
   const landing = !topic ? <Home /> : review
     ? <Navigate replace to={"/review" + search} />
     : <CreateCard key={topic.id} topic={topic} />;
-  const { storageError } = useCards();
+  const { storageError, accountScope } = useCards();
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
@@ -66,7 +66,7 @@ function AppContent() {
           <NavLink to="/stats">Estatísticas</NavLink>
           <NavLink to="/review">Revisão</NavLink>
         </div>
-        <div className="col-start-2 row-start-1 md:col-start-3 flex items-start justify-end gap-2"><ReviewNotifications /><CollectionOptions /></div>
+        <div className="col-start-2 row-start-1 md:col-start-3 flex items-start justify-end gap-2"><ReviewNotifications key={accountScope || "guest"} /><CollectionOptions /></div>
       </nav>
 
       {/* Conteúdo */}
@@ -76,7 +76,7 @@ function AppContent() {
             O navegador não conseguiu salvar as mudanças. Exporte uma cópia de segurança antes de fechar a página.
           </p>
         )}
-        <Routes>
+        <Routes key={accountScope || "guest"}>
           <Route path="/" element={landing} />
           <Route path="/decks" element={<Decks />} />
           <Route path="/study" element={<Study />} />
