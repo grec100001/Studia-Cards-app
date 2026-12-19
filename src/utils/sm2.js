@@ -12,7 +12,7 @@
  *   0 = resposta errada, não lembrou de forma alguma
  * @returns {Object} - Card atualizado com novos valores de repetição
  */
-export function calculateSM2(card, quality) {
+export function calculateSM2(card, quality, now = Date.now()) {
   // Validação
   if (quality < 0 || quality > 5) {
     throw new Error("A qualidade deve ser entre 0 e 5");
@@ -57,7 +57,7 @@ export function calculateSM2(card, quality) {
   // Fácil demais mantém os intervalos adaptativos e evita regressão.
   if (quality === 5 && (card.repetitions ?? 0) > 0) interval = Math.max(interval, (card.interval ?? 1) + 1);
   if (quality === 3) interval = 1;
-  const nextReviewDate = new Date();
+  const nextReviewDate = new Date(now);
   if (shortMinutes) nextReviewDate.setTime(nextReviewDate.getTime() + shortMinutes * 60000);
   else nextReviewDate.setDate(nextReviewDate.getDate() + interval);
 
@@ -69,7 +69,7 @@ export function calculateSM2(card, quality) {
     easeFactor: parseFloat(easeFactor.toFixed(2)),
     interval,
     nextReviewDate: nextReviewDate.toISOString(),
-    lastReviewDate: new Date().toISOString(),
+    lastReviewDate: new Date(now).toISOString(),
     ratingCounts: { ...card.ratingCounts, [quality]: (card.ratingCounts?.[quality] ?? 0) + 1 },
     correctReviews: (card.correctReviews ?? 0) + Number(correct),
     incorrectReviews: (card.incorrectReviews ?? 0) + Number(!correct),
