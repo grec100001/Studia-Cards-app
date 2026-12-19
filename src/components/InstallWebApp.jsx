@@ -18,26 +18,21 @@ export default function InstallWebApp({ className }) {
   const dialogRef = useRef(null);
   const [installed, setInstalled] = useState(standalone);
   const [busy, setBusy] = useState(false);
-  const [fullscreen, setFullscreen] = useState(() => window.matchMedia("(display-mode: fullscreen)").matches);
 
   useEffect(() => {
     const media = window.matchMedia("(display-mode: standalone)");
-    const fullscreenMedia = window.matchMedia("(display-mode: fullscreen)");
     const refresh = () => setInstalled(standalone());
-    const refreshFullscreen = () => setFullscreen(fullscreenMedia.matches);
     const onInstalled = () => setInstalled(true);
     media.addEventListener("change", refresh);
-    fullscreenMedia.addEventListener("change", refreshFullscreen);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       media.removeEventListener("change", refresh);
-      fullscreenMedia.removeEventListener("change", refreshFullscreen);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
   async function install() {
-    if (busy || installed || fullscreen) return;
+    if (busy || installed) return;
     if (deferredPrompt) {
       const prompt = deferredPrompt;
       deferredPrompt = null;
@@ -54,8 +49,11 @@ export default function InstallWebApp({ className }) {
     } else if (typeof navigator.install === "function") {
       setBusy(true);
       try {
-        await navigator.install();
-        setInstalled(true);
+        // Target the Studia manifest explicitly, not another app on this origin.
+        const manifest = document.querySelector('link[rel="manifest"]')?.href;
+        if (!manifest) throw new Error("Manifesto indisponível");
+        await navigator.install({ manifest });
+        // Only appinstalled or a true standalone window confirms installation.
         return;
       } catch (error) {
         if (error?.name === "AbortError") return;
@@ -69,8 +67,8 @@ export default function InstallWebApp({ className }) {
 
   return (
     <>
-      <button type="button" className={className} onClick={install} disabled={busy || installed || fullscreen}>
-        {installed ? "Studia Cards instalado" : fullscreen ? "Modo tela cheia" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
+      <button type="button" className={className} onClick={install} disabled={busy || installed}>
+        {installed ? "Studia Cards instalado" : busy ? "Abrindo instalação…" : "Instalar Studia Cards"}
       </button>
       <p className="px-3 pb-2 text-xs text-gray-400">
         Abra em uma janela própria.
@@ -84,6 +82,7 @@ export default function InstallWebApp({ className }) {
           <li><strong>Chrome ou Edge:</strong> use o ícone de instalação na barra de endereços ou a opção de instalar o site no menu.</li>
           <li><strong>Outros navegadores:</strong> procure a opção de instalar ou adicionar à tela inicial.</li>
         </ul>
+        <p className="mt-3 text-xs text-gray-400">Se o navegador oferecer abrir um mapa de estudos, cancele. Confira se o nome é Studia Cards. Uma instalação antiga pode precisar ser removida, sem apagar os dados do site.</p>
         <section aria-labelledby="offline-features" className="mt-4 border-t border-gray-700 pt-3 text-sm">
           <h3 id="offline-features" className="font-semibold text-white">Disponível sem internet</h3>
           <ul className="mt-2 space-y-1 text-gray-200">
