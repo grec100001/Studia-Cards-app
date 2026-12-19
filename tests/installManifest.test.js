@@ -80,9 +80,9 @@ test("lightning wordmark and app icons share the new brand without changing PWA 
   assert.match(app, /studia-raio-glow\.svg/);
   assert.match(app, /Studia <span className="studia-brand-accent">Cards/);
   assert.doesNotMatch(app, /studia-fundo|studia-mapa/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="%BASE_URL%studia-raio-glow\.svg"/);
-  assert.match(html, /rel="apple-touch-icon" href="%BASE_URL%studia-raio-glow-192\.png"/);
-  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="%BASE_URL%studia-raio-glow-32\.png"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="%BASE_URL%studia-raio-glow\.svg\?v=3"/);
+  assert.match(html, /rel="apple-touch-icon" href="%BASE_URL%studia-raio-glow-192\.png\?v=3"/);
+  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="%BASE_URL%studia-raio-glow-32\.png\?v=3"/);
   const favicon = read("public/studia-raio-glow-32.png");
   assert.equal(favicon.readUInt32BE(16), 32);
   assert.equal(favicon.readUInt32BE(20), 32);
