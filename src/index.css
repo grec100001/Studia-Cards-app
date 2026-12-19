@@ -657,3 +657,17 @@
 :root[data-style="glass"] .studia-brand:hover > span, :root[data-style="glass"] .studia-brand:hover .studia-brand-accent { text-shadow: 0 0 8px var(--studia-accent); }
 :root[data-style="glass"][data-theme="claro"] .studia-brand img { filter: brightness(.85); }
 :root[data-style="glass"][data-theme="claro"] .studia-brand:hover img { filter: brightness(1) drop-shadow(0 0 3px var(--studia-accent)); }
+
+/* Natural header background; light follows the letter contours only. */
+:root[data-style="glass"] .studia-brand { background: none; box-shadow: none; }
+:root[data-style="glass"] .studia-brand::before { content: none; }
+:root[data-style="glass"] .studia-brand > span, :root[data-style="glass"] .studia-brand-accent {
+  background: none; filter: none;
+  color: var(--studia-accent);
+  -webkit-text-stroke: .25px currentColor;
+  text-shadow: 0 0 2px currentColor, 0 0 5px color-mix(in srgb, var(--studia-accent) 35%, transparent);
+}
+:root[data-style="glass"] .studia-brand:hover > span, :root[data-style="glass"] .studia-brand:hover .studia-brand-accent {
+  text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, var(--studia-accent) 55%, transparent);
+}
+:root[data-style="glass"][data-theme="claro"] .studia-brand > span, :root[data-style="glass"][data-theme="claro"] .studia-brand-accent { text-shadow: none; }
