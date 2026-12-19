@@ -6,11 +6,12 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url));
 const manifest = JSON.parse(read("public/manifest.webmanifest"));
 test("web app is scoped to its repository and opens without browser tabs", () => {
   const hostedManifest = "https://example.com/Studia-Cards-app/manifest.webmanifest";
-  for (const field of ["id", "scope", "start_url"]) {
+  for (const field of ["scope", "start_url"]) {
     assert.equal(new URL(manifest[field], hostedManifest).pathname, "/Studia-Cards-app/");
   }
+  assert.equal(new URL(manifest.id, new URL(manifest.start_url, hostedManifest).origin).pathname, "/Studia-Cards-app/");
   assert.equal(manifest.display, "fullscreen");
-  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest"/);
+  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest\?v=pwa-id3"/);
 });
 test("manifest ships correctly sized icons on the same host", () => {
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192","512x512"]);
@@ -25,7 +26,9 @@ test("installation uses browser-provided web app installation instead of downloa
   const component = read("src/components/InstallWebApp.jsx").toString();
   assert.match(component, /beforeinstallprompt/);
   assert.match(component, /prompt\.prompt\(\)/);
-  assert.match(component, /navigator\.install\(\)/);
+  assert.match(component, /navigator\.install\(\{ manifest \}\)/);
+  assert.doesNotMatch(component, /busy \|\| installed \|\| fullscreen/);
+  assert.doesNotMatch(component, /await navigator\.install[^\n]+\n\s*setInstalled\(true\)/);
   assert.match(component, /Instalar Studia Cards/);
   assert.match(component, /Firefox:.*barra de endereços/);
   assert.match(component, /Abra em uma janela própria\./);

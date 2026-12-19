@@ -28,6 +28,8 @@ for (const file of files) hash.update(file).update(await readFile(new URL(file, 
 const html = await readFile(new URL("index.html", dist), "utf8");
 const script = html.match(/src="[^"]*\/(conta\.js\?[^"]+)"/)?.[1];
 if (script) files.push(script);
+const manifestLink = html.match(/href="[^"]*\/(manifest\.webmanifest\?[^"]+)"/)?.[1];
+if (manifestLink) files.push(manifestLink);
 const version = hash.digest("hex").slice(0, 20);
 await writeFile(new URL("sw.js", dist), template.replace("__BUILD_VERSION__", version)
   .replace("__PRECACHE_FILES__", JSON.stringify(files)));
