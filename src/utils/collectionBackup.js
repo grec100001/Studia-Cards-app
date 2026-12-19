@@ -1,3 +1,5 @@
+import { isSchedulerSettings, validReviewEvent, validFsrsState } from "./schedulerData.js";
+
 const BACKUP_FORMAT = "studia-cards";
 const BACKUP_VERSION = 1;
 
@@ -10,6 +12,10 @@ export function readCollectionBackup(text) {
   if (backup?.format !== BACKUP_FORMAT || backup.version !== BACKUP_VERSION ||
       !Array.isArray(backup.decks) || !backup.decks.length || !Array.isArray(backup.cards)) {
     throw new Error("Selecione uma cópia de segurança do Studia Cards (.json).");
+  }
+
+  if (backup.schedulerSettings != null && !isSchedulerSettings(backup.schedulerSettings)) {
+    throw new Error("A cópia de segurança contém configurações de revisão inválidas.");
   }
 
   const deckIds = new Set();
@@ -37,6 +43,11 @@ export function readCollectionBackup(text) {
         ) ||
         (card.ratingCounts != null && (typeof card.ratingCounts !== "object" || Array.isArray(card.ratingCounts) ||
           Object.entries(card.ratingCounts).some(([key, value]) => !/^[0-5]$/.test(key) || !Number.isSafeInteger(value) || value < 0))) ||
+        (card.fsrsRatingCounts != null && (typeof card.fsrsRatingCounts !== "object" || Array.isArray(card.fsrsRatingCounts) ||
+          Object.entries(card.fsrsRatingCounts).some(([key, value]) => !/^[1-4]$/.test(key) || !Number.isSafeInteger(value) || value < 0))) ||
+        (card.reviewHistory != null && (!Array.isArray(card.reviewHistory) || !card.reviewHistory.every(validReviewEvent))) ||
+        (card.fsrsState != null && !validFsrsState(card.fsrsState)) ||
+        (card.reviewAlgorithm != null && !["sm2", "fsrs"].includes(card.reviewAlgorithm)) ||
         (card.notes != null && typeof card.notes !== "string") ||
         (card.reviewCancelled != null && typeof card.reviewCancelled !== "boolean") ||
         (card.imageDataUrl != null &&
@@ -46,7 +57,8 @@ export function readCollectionBackup(text) {
     cardIds.add(String(card.id));
   }
 
-  return { decks: backup.decks, cards: backup.cards };
+  return { decks: backup.decks, cards: backup.cards,
+    ...(backup.schedulerSettings && { schedulerSettings: backup.schedulerSettings }) };
 }
 
 function mergeById(existing, incoming, matches) {
@@ -75,7 +87,9 @@ export function mergeCollections(current, backup) {
     a.imageDataUrl === b.imageDataUrl &&
     JSON.stringify(a.occlusion) === JSON.stringify(b.occlusion)
   );
-  return { decks: decks.items, cards: cards.items };
+  const settings = current.schedulerSettings ?? (!current.cards.length ? backup.schedulerSettings : undefined);
+  return { ...current, decks: decks.items, cards: cards.items,
+    ...(settings && { schedulerSettings: settings }) };
 }
 
 function ankiText(text) {
