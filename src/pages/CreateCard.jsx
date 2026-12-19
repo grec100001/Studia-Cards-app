@@ -574,10 +574,23 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
+              <div className="w-full min-w-0 sm:basis-full lg:basis-auto">
+                <label htmlFor="prompt-observation" className="mb-1 block text-sm text-gray-400">
+                  Observações (opcional)
+                </label>
+                <textarea
+                  id="prompt-observation"
+                  value={observation}
+                  onChange={(event) => setObservation(event.target.value)}
+                  rows={4}
+                  placeholder="Informe um tema, cole suas anotações ou indique o foco. Ex.: ênfase temática em prazos, exceções legais e diferenças entre conceitos."
+                  className="block w-full min-w-0 resize-y bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm leading-5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Prompt preparado e observações */}
+          {/* Prompt preparado */}
           <div className="-mt-2 lg:mt-0">
             <label htmlFor="prepared-prompt" className="mb-2 block text-sm text-gray-400">
               Prompt em Markdown
@@ -594,17 +607,7 @@ export default function CreateCard({ topic }) {
                 className="absolute inset-0 h-full w-full resize-none overflow-hidden break-words rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 focus:border-indigo-500 focus:outline-none"
               />
             </div>
-            <label htmlFor="prompt-observation" className="mt-3 mb-1 block text-sm text-gray-400">
-              Observações (opcional)
-            </label>
-            <textarea
-              id="prompt-observation"
-              value={observation}
-              onChange={(event) => setObservation(event.target.value)}
-              rows={3}
-              placeholder="Informe um tema, cole suas anotações ou indique em que a IA deve focar."
-              className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500"
-            />
+
           </div>
 
           <div className="space-y-3">
