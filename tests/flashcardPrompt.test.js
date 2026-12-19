@@ -97,3 +97,17 @@ test("thematic emphasis uses the existing optional observations and does not ove
     assert.doesNotMatch(build(id), /## Observações do usuário/);
   }
 });
+
+test("prompt actions and their original upload tooltips follow observations and precede the prompt", () => {
+  const source = readFileSync(new URL("../src/pages/CreateCard.jsx", import.meta.url), "utf8");
+  const obs = source.indexOf('id="prompt-observation"');
+  const actions = source.indexOf("onClick={handleCopyPrompt}");
+  const instruction = source.indexOf("Copie e cole o prompt na IA com o material de referência.");
+  const prompt = source.indexOf('htmlFor="prepared-prompt"');
+  assert.ok(obs < actions && actions < instruction && instruction < prompt);
+  assert.match(source, /htmlFor="prepared-prompt"[^>]*>\s*Prompt\s*<\/label>/);
+  assert.doesNotMatch(source, /Prompt em Markdown/);
+  assert.match(source, /role="tooltip"/);
+  assert.match(source, /Entre na sua conta no \{name\}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa\./);
+  assert.match(source, /lg:items-stretch/);
+});

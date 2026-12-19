@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getStudyStatistics, getStatisticsPeriod } from "../src/utils/statistics.js";
 import { getDueCards, initCardSM2, calculateSM2, cancelReview } from "../src/utils/sm2.js";
 
@@ -121,4 +122,20 @@ test("deck scope, period coverage, and reset metric history remain independent",
   assert.equal(getStudyStatistics(scope, now, "all").studiedInPeriod, 2);
   assert.equal(getStudyStatistics([reset], now, "30").accuracy, null);
   assert.equal(getStudyStatistics([reset], now, "all").responses, 0);
+});
+
+test("both rating groups stay visible even if FSRS has no evaluations in the selected period", () => {
+  const older = dayStart(now, -40).getTime();
+  const card = { ...first, correctReviews: 2, ratingCounts: {3: 1}, fsrsRatingCounts: {3: 1},
+    reviewHistory: [[older, "fsrs", 3], [now, "sm2", 3]] };
+  const recent = getStudyStatistics([card], now, "30");
+  const full = getStudyStatistics([card], now, "all");
+  assert.deepEqual([recent.sm2Classified, recent.fsrsClassified, full.fsrsClassified], [1, 0, 1]);
+  assert.equal(recent.fsrsRatings.length, 4);
+  assert.ok(recent.fsrsRatings.every(rating => rating.count === 0));
+  const page = readFileSync(new URL("../src/pages/Statistics.jsx", import.meta.url), "utf8");
+  assert.match(page, /\{ name: "SM-2 adaptado", group: ratings, count: sm2Classified \}/);
+  assert.match(page, /\{ name: "FSRS", group: fsrsRatings, count: fsrsClassified \}/);
+  assert.doesNotMatch(page, /fsrsClassified\s*(?:\?|&&|>)/);
+  assert.match(page, /Nenhuma avaliação deste modelo no período e deck selecionados/);
 });

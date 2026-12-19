@@ -479,7 +479,26 @@
 :root[data-style="glass"] .cards-info h3 { color: var(--studia-accent); }
 
 /* Compact brand, line icons, and a translucent active navigation surface. */
-:root[data-style="glass"] .studia-brand { width: min(100%, 261px); }
+/* Single identity for both styles: the original teal lightning wordmark. */
+.studia-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  color: rgb(var(--foreground, 243 250 250));
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.studia-brand img { display: block; flex: 0 0 26px; width: 26px; height: 26px; }
+.studia-brand-accent { color: #55d9c7; }
+:root[data-theme="claro"] .studia-brand-accent { color: #14766c; }
+:root[data-theme="claro"] .studia-brand img { filter: brightness(.63); }
 :root[data-style="glass"] .studia-nav-menu { min-width: 0; }
 :root[data-style="glass"] .studia-nav-link {
   display: inline-flex;
@@ -498,7 +517,6 @@
   opacity: .94;
 }
 @media (min-width: 768px) {
-  :root[data-style="glass"] .studia-brand { width: clamp(145px, calc(33.333vw - 167px), 261px); }
   :root[data-style="glass"] .studia-nav-menu {
     position: relative;
     padding-inline-start: .8rem;
@@ -544,13 +562,8 @@
 
 
 
-/* Classic keeps the original brand sizing and theme palette; the small-screen
-   alignment and notification fixes below are shared by both visual styles. */
-:root[data-style="classic"] .studia-brand { width: 100%; max-width: 392px; }
-:root[data-style="classic"] .studia-brand svg { max-width: 164px; }
-@media (min-width: 768px) {
-  :root[data-style="classic"] .studia-brand { width: clamp(218px, calc(50vw - 250px), 392px); }
-}
+/* Classic keeps its theme palette; the brand and small-screen alignment
+   are shared by both styles. */
 :root[data-style="classic"] .stats-rating-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
