@@ -675,8 +675,9 @@
 /* Balanced, permanent wordmark glow; the lightning icon stays unchanged. */
 :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand > span,
 :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand:hover > span {
-  color: color-mix(in srgb, var(--studia-accent) 65%, white);
-  text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, var(--studia-accent) 55%, transparent);
+  color: #e4f4f2;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 3px rgb(228 244 242 / .18);
 }
 :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand .studia-brand-accent,
 :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand:hover .studia-brand-accent {
