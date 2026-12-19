@@ -48,6 +48,7 @@ export default function Review({ topic }) {
   const reviewing = selectedCardId !== null || selectedDeckId !== null;
 
   function selectReview(deckId, cardId) {
+    if (deckId != null || cardId != null) setFeedback("");
     const next = new URLSearchParams(params);
     next.delete("deck");
     next.delete("card");
@@ -76,7 +77,13 @@ export default function Review({ topic }) {
 
   function handleRate(quality) {
     updateCard(calculateReview(currentCard, quality, schedulerSettings));
-    setFeedback("Avaliação salva. A próxima revisão foi programada.");
+    if (selectedCardId !== null) {
+      setFeedback("Avaliação salva. A próxima revisão foi programada.");
+    } else if (selectedDeck?.cards.length === 1) {
+      setFeedback("Revisão do baralho concluída. Avaliações salvas e próximas revisões programadas.");
+    } else {
+      setFeedback("");
+    }
     finishCard();
   }
 
