@@ -671,3 +671,16 @@
   text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, var(--studia-accent) 55%, transparent);
 }
 :root[data-style="glass"][data-theme="claro"] .studia-brand > span, :root[data-style="glass"][data-theme="claro"] .studia-brand-accent { text-shadow: none; }
+
+/* Balanced, permanent wordmark glow; the lightning icon stays unchanged. */
+:root[data-style="glass"]:not([data-theme="claro"]) .studia-brand > span,
+:root[data-style="glass"]:not([data-theme="claro"]) .studia-brand:hover > span {
+  color: color-mix(in srgb, var(--studia-accent) 65%, white);
+  text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, var(--studia-accent) 55%, transparent);
+}
+:root[data-style="glass"]:not([data-theme="claro"]) .studia-brand .studia-brand-accent,
+:root[data-style="glass"]:not([data-theme="claro"]) .studia-brand:hover .studia-brand-accent {
+  color: var(--studia-accent);
+  -webkit-text-stroke: .15px currentColor;
+  text-shadow: 0 0 3px color-mix(in srgb, var(--studia-accent) 45%, transparent);
+}
