@@ -105,3 +105,99 @@ export function getStudyStatistics(cards, now = Date.now(), periodValue = "all")
   stats.accuracy = stats.responses > 0 ? stats.correct / stats.responses : null;
   return stats;
 }
+
+
+// A PWA agenda a próxima avaliação por card, não cria filas duplicadas quando
+// o usuário troca de algoritmo. Atribua uma data somente ao modelo que a gerou.
+function currentScheduleAlgorithm(card, history, counts) {
+  if (card.reviewAlgorithm === "fsrs" || card.reviewAlgorithm === "sm2") return card.reviewAlgorithm;
+  if (!hasStudyHistory(card) || (!card.lastReviewDate && !card.nextReviewDate)) return null;
+  const last = Date.parse(card.lastReviewDate);
+  const memory = Array.isArray(card.schedulerHistory) ? card.schedulerHistory : history;
+  const matched = memory.filter(event => validReviewEvent(event) && event[0] === last);
+  const models = new Set(matched.map(event => event[1]));
+  if (models.size === 1) return matched[0][1];
+  if (models.size > 1) return null;
+  // Only historical records with unambiguous button provenance can be assigned.
+  const sm2 = counts.sm2.some(Boolean);
+  const fsrs = counts.fsrs.some(Boolean);
+  return sm2 === fsrs ? null : fsrs ? "fsrs" : "sm2";
+}
+
+export function getAlgorithmStudyStatistics(cards, now = Date.now(), periodValue = "all", activeAlgorithm = "fsrs") {
+  const algorithm = activeAlgorithm === "sm2" ? "sm2" : "fsrs";
+  const period = getStatisticsPeriod(periodValue);
+  const start = period.days === null ? -Infinity : dayStart(now, 1 - period.days).getTime();
+  const modelGroups = { sm2: SM2_RATINGS, fsrs: FSRS_RATINGS };
+  const ratings = (algorithm === "fsrs" ? FSRS_RATING_GROUPS : RATING_GROUPS).map(group => ({ ...group, count: 0 }));
+  const stats = {
+    algorithm, total: cards.length, newCount: 0, learning: 0, established: 0,
+    studiedInPeriod: 0, datedResponses: 0, undatedResponses: 0, unclassifiedResponses: 0,
+    correct: 0, incorrect: 0, dueNow: 0, scheduled: 0, unscheduled: 0, ratings,
+  };
+
+  for (const card of cards) {
+    // Never restore erased metrics from schedulerHistory, which is only memory.
+    const history = (Array.isArray(card.reviewHistory) ? card.reviewHistory : []).filter(validReviewEvent);
+    const dated = { sm2: [0, 0, 0, 0, 0], fsrs: [0, 0, 0, 0] };
+    const within = ratings.map(() => 0);
+    const past = [];
+    for (const event of history) {
+      const model = event[1];
+      const index = modelGroups[model].findIndex(group => group.keys.includes(event[2]));
+      dated[model][index]++;
+      if (model !== algorithm || event[0] > now) continue;
+      past.push(event);
+      if (event[0] >= start) within[index]++;
+    }
+
+    const counters = {
+      sm2: countsForRatings(card, SM2_RATINGS, "sm2"),
+      fsrs: countsForRatings(card, FSRS_RATINGS, "fsrs"),
+    };
+    const known = {
+      sm2: counters.sm2.map((count, i) => Math.max(count, dated.sm2[i])),
+      fsrs: counters.fsrs.map((count, i) => Math.max(count, dated.fsrs[i])),
+    };
+    const totals = evaluationTotals(card);
+    const sum = values => values.reduce((total, value) => total + value, 0);
+    stats.unclassifiedResponses += Math.max(0, totals.correct + totals.incorrect - sum(known.sm2) - sum(known.fsrs));
+    // Legacy classified counts participate in each period, but dated events
+    // outside the period must never reappear as undated residuals.
+    const undated = counters[algorithm].map((count, i) => Math.max(0, count - dated[algorithm][i]));
+    const pastCount = past.length + sum(undated);
+    const inPeriod = within.map((count, i) => count + undated[i]);
+    stats.datedResponses += sum(within);
+    stats.undatedResponses += sum(undated);
+    if (sum(inPeriod)) stats.studiedInPeriod++;
+    inPeriod.forEach((count, i) => {
+      stats.ratings[i].count += count;
+      if (algorithm === "fsrs" ? i >= 1 : i >= 2) stats.correct += count;
+      else stats.incorrect += count;
+    });
+
+    // The three study stages describe the visible history of this model,
+    // not a mixed streak or the hidden FSRS engine after a metrics reset.
+    if (!pastCount) stats.newCount++;
+    else {
+      past.sort((a, b) => a[0] - b[0]);
+      if (past.length >= 3 && past.slice(-3).every(event => eventRating(event).correct)) stats.established++;
+      else stats.learning++;
+    }
+
+    const owner = currentScheduleAlgorithm(card, history, known);
+    const next = Date.parse(card.nextReviewDate);
+    const hasActiveSchedule = hasStudyHistory(card) && !card.reviewCancelled && Number.isFinite(next);
+    if (owner === algorithm && hasActiveSchedule) {
+      if (isDueForReview(card, now)) stats.dueNow++;
+      else if (next > now) stats.scheduled++;
+    } else if (!hasActiveSchedule && (pastCount || (owner === algorithm && hasStudyHistory(card)))) {
+      stats.unscheduled++;
+    }
+  }
+
+  stats.studied = stats.learning + stats.established;
+  stats.responses = stats.correct + stats.incorrect;
+  stats.accuracy = stats.responses ? stats.correct / stats.responses : null;
+  return stats;
+}

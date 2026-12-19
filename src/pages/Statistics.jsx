@@ -1,17 +1,24 @@
 import { useMemo } from "react";
-import ActivityStatistics from "../components/ActivityStatistics";
+import WeeklyRetention from "../components/WeeklyRetention";
+import { schedulerSettings as normalizeSchedulerSettings } from "../utils/schedulerData";
+import { estimatedRecall } from "../utils/scheduler";
+import { dayKey } from "../utils/studyActivity";
+import { retentionTone, weeklyRetentionTarget } from "../utils/weeklyRetention";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
 import { useReviewClock } from "../hooks/useReviewClock";
 import { useVisualStyle } from "../hooks/useVisualStyle";
-import { getStudyStatistics, getStatisticsPeriod, STATISTICS_PERIODS } from "../utils/statistics";
+import { getAlgorithmStudyStatistics, getStatisticsPeriod, STATISTICS_PERIODS } from "../utils/statistics";
 
 const number = new Intl.NumberFormat("pt-BR");
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent" });
 const accuracyPercent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 
 export default function Statistics() {
-  const { cards, decks } = useCards();
+  const { cards, decks, schedulerSettings } = useCards();
+  const activeSettings = normalizeSchedulerSettings(schedulerSettings);
+  const algorithm = activeSettings.algorithm;
+  const modelName = algorithm === "fsrs" ? "FSRS" : "SM-2 adaptado";
   const glass = useVisualStyle() === "glass";
   const [searchParams, setSearchParams] = useSearchParams();
   const period = getStatisticsPeriod(searchParams.get("period"));
@@ -25,23 +32,31 @@ export default function Statistics() {
   };
   const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
   const scopedCards = useMemo(() => selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards, [cards, selectedDeck?.id]);
+  const scopedDecks = useMemo(() => selectedDeck ? [selectedDeck] : decks, [decks, selectedDeck?.id]);
   const now = useReviewClock();
-  const stats = getStudyStatistics(scopedCards, now, period.value);
+  const day = dayKey(now);
+  const stats = getAlgorithmStudyStatistics(scopedCards, now, period.value, algorithm);
   const { total, newCount, learning, established, studiedInPeriod, dueNow, scheduled, unscheduled,
-    correct, incorrect, responses, accuracy, ratings, fsrsRatings, sm2Classified, fsrsClassified, classified, legacy, undatedResponses } = stats;
-  const accuracyColor = accuracy < 0.5 ? "bg-red-500" : accuracy < 0.7 ? "bg-orange-500" : "bg-emerald-500";
+    correct, incorrect, responses, accuracy, ratings, undatedResponses, unclassifiedResponses } = stats;
+  const tone = retentionTone(accuracy, weeklyRetentionTarget(activeSettings));
+  const accuracyColor = tone === "low" ? "bg-red-500" : tone === "near" ? "bg-orange-500" : "bg-emerald-500";
+  const memory = useMemo(() => {
+    if (algorithm !== "fsrs") return null;
+    const estimates = scopedCards.map(card => estimatedRecall(card, now)).filter(value => value !== null);
+    return estimates.length ? { count: estimates.length, average: estimates.reduce((sum, value) => sum + value, 0) / estimates.length } : null;
+  }, [scopedCards, algorithm, day]);
   const metrics = [
     { label: "Cards cadastrados", tone: "neutral", value: total, detail: "Cartões existentes no filtro selecionado." },
-    { label: "Cards estudados no período", tone: "today", value: studiedInPeriod, detail: "Cartões distintos avaliados no período." },
-    { label: "Total de respostas", tone: "responses", value: responses, detail: "Avaliações do período, inclusive repetições." },
-    { label: "Revisões pendentes agora", tone: "due", value: dueNow, detail: "Já chegou o horário da revisão." },
-    { label: "Revisões futuras", tone: "future", value: scheduled, detail: "Cartões cuja próxima revisão ainda não venceu." },
-    { label: "Sem revisão agendada", tone: "muted", value: unscheduled, detail: "Cartões estudados sem revisão ativa." },
+    { label: "Cards estudados no período", tone: "today", value: studiedInPeriod, detail: "Cartões distintos avaliados neste modelo." },
+    { label: "Total de respostas", tone: "responses", value: responses, detail: "Avaliações deste modelo, inclusive repetições." },
+    { label: "Revisões pendentes agora", tone: "due", value: dueNow, detail: "Agendadas neste modelo e já vencidas." },
+    { label: "Revisões futuras", tone: "future", value: scheduled, detail: "Agendadas neste modelo para depois." },
+    { label: "Sem revisão agendada", tone: "muted", value: unscheduled, detail: "Cards deste modelo sem prazo ativo." },
   ];
   const stages = [
-    { label: "Nunca estudados", tone: "new", color: "bg-slate-400", count: newCount, detail: "Ainda sem nenhuma avaliação." },
-    { label: "Em aprendizagem", tone: "learning", color: "bg-indigo-400", count: learning, detail: "Já avaliados, com menos de três acertos seguidos." },
-    { label: "Consolidados", tone: "established", color: "bg-teal-400", count: established, detail: "Três ou mais acertos consecutivos; ainda podem precisar de revisão." },
+    { label: "Sem avaliação no modelo", tone: "new", color: "bg-slate-400", count: newCount, detail: "Sem registros de avaliações neste algoritmo." },
+    { label: "Em aprendizagem", tone: "learning", color: "bg-indigo-400", count: learning, detail: "Avaliados, sem três acertos consecutivos comprovados neste modelo." },
+    { label: "Consolidados", tone: "established", color: "bg-teal-400", count: established, detail: "Três ou mais acertos consecutivos registrados neste modelo." },
   ];
 
   return (
@@ -50,7 +65,7 @@ export default function Statistics() {
         <div>
           <h2 className="studia-page-title text-2xl font-bold text-white">Estatísticas</h2>
           <p className="mt-1 text-sm text-gray-400">
-            {selectedDeck ? `${selectedDeck.name} · ${number.format(total)} de ${number.format(cards.length)} cards da coleção` : `Todos os decks · ${number.format(cards.length)} cards na coleção`} · {period.label}
+            {selectedDeck ? `${selectedDeck.name} · ${number.format(total)} de ${number.format(cards.length)} cards da coleção` : `Todos os decks · ${number.format(cards.length)} cards na coleção`} · {period.label} · {modelName}
           </p>
         </div>
         <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:w-auto sm:min-w-[24rem]">
@@ -103,7 +118,7 @@ export default function Statistics() {
             <div className={glass ? "mb-3" : "mb-3 flex flex-wrap items-baseline justify-between gap-1"}>
               <h3 id="accuracy-label" className="stats-panel-title font-semibold text-white">Porcentagem de acertos</h3>
               {accuracy !== null && (
-                <span className={glass ? "stats-hero-number mt-1 block font-semibold tabular-nums" : "text-lg font-semibold tabular-nums text-white"} data-accuracy={accuracy < 0.5 ? "low" : accuracy < 0.7 ? "medium" : "high"}>{accuracyPercent.format(accuracy)}</span>
+                <span className={glass ? "stats-hero-number mt-1 block font-semibold tabular-nums" : "text-lg font-semibold tabular-nums text-white"} data-accuracy={tone === "low" ? "low" : tone === "near" ? "medium" : "high"}>{accuracyPercent.format(accuracy)}</span>
               )}
             </div>
             {accuracy === null ? (
@@ -124,33 +139,26 @@ export default function Statistics() {
             <p className="mt-3 text-sm text-gray-300">{number.format(correct)} acertos · {number.format(incorrect)} erros · {number.format(responses)} avaliações</p>
             <div className="stats-rating-section mt-3 space-y-2">
               <h4 className="stats-panel-title font-semibold text-white">Distribuição por botão</h4>
-              {[
-                { name: "SM-2 adaptado", group: ratings, count: sm2Classified },
-                { name: "FSRS", group: fsrsRatings, count: fsrsClassified },
-              ].map(({ name, group, count }) => (
-                <div key={name} className="space-y-2">
-                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <strong className="text-sm font-bold text-white">{name}</strong>
-                    <span className="text-xs text-gray-400">· {number.format(count)} avaliações</span>
-                  </p>
-                  {count === 0 && <p className="text-xs text-gray-400">Nenhuma avaliação deste modelo no período e deck selecionados.</p>}
-                  {group.map(r => (
-                    <div key={r.label} className="stats-rating-row text-sm text-gray-300">
-                      <span>{r.label}</span>
-                      <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
-                        <div className={`h-full ${r.color}`} style={{ width: `${count ? r.count / count * 100 : 0}%` }} />
-                      </div>
-                      <span className="stats-rating-value tabular-nums">{number.format(r.count)} · {count ? accuracyPercent.format(r.count / count) : "0%"}</span>
-                    </div>
-                  ))}
+              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <strong className="text-sm font-bold text-white">{modelName}</strong>
+                <span className="text-xs text-gray-400">· {number.format(responses)} avaliações</span>
+              </p>
+              {responses === 0 && <p className="text-xs text-gray-400">Nenhuma avaliação deste modelo no período e deck selecionados.</p>}
+              {ratings.map(r => (
+                <div key={r.label} className="stats-rating-row text-sm text-gray-300">
+                  <span>{r.label}</span>
+                  <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
+                    <div className={`h-full ${r.color}`} style={{ width: `${responses ? r.count / responses * 100 : 0}%` }} />
+                  </div>
+                  <span className="stats-rating-value tabular-nums">{number.format(r.count)} · {responses ? accuracyPercent.format(r.count / responses) : "—"}</span>
                 </div>
               ))}
-              <p className="text-xs text-gray-400">{number.format(classified)} avaliações com classificação registrada. {classified === 0 ? "Os 0% indicam ausência de avaliações detalhadas, não desempenho." : ""} {legacy > 0 ? number.format(legacy) + " avaliações antigas sem classificação por botão, mantidas no total de acertos e erros." : ""}</p>
             </div>
-            {undatedResponses > 0 && <p className="mt-2 text-xs text-gray-400">{number.format(undatedResponses)} avaliações antigas sem data individual incluídas nos totais de todos os períodos.</p>}
-            <p className="mt-3 text-sm text-gray-400">
-              No SM-2, “Ok”, “Fácil” e “Fácil demais” são acertos. “Difícil” e “Errei” são erros. No FSRS, somente “Errei” é erro; “Difícil” é um acerto com esforço.
-            </p>
+            <p className="mt-3 text-xs text-gray-400">{algorithm === "fsrs"
+              ? "FSRS: Difícil, Ok e Fácil são acertos. Errei é erro."
+              : "SM-2: Ok, Fácil e Fácil demais são acertos. Difícil e Errei são erros."}</p>
+            {undatedResponses > 0 && <p className="mt-1 text-xs text-gray-400">{number.format(undatedResponses)} avaliações antigas classificadas neste modelo, mas sem data, incluídas nos totais.</p>}
+            {unclassifiedResponses > 0 && <p className="mt-1 text-xs text-gray-400">Registros antigos sem identificação do algoritmo não entram nos totais.</p>}
           </section>
 
           <section aria-labelledby="study-progress" className="stats-panel rounded-xl border border-gray-800 bg-gray-900 p-4">
@@ -161,7 +169,7 @@ export default function Statistics() {
                 <p className="mb-3 text-sm tabular-nums text-gray-300">{number.format(studiedInPeriod)} de {number.format(total)} cards estudados no período</p>
               </> : <p className="text-sm tabular-nums text-gray-300">{number.format(studiedInPeriod)} de {number.format(total)} cards estudados no período · {percent.format(studiedInPeriod / total)}</p>}
             </div>
-            <h4 className="mb-2 mt-3 text-sm font-semibold text-gray-300">Estágios atuais da coleção</h4>
+            <h4 className="mb-2 mt-3 text-sm font-semibold text-gray-300">Estágios no modelo selecionado</h4>
             {!glass && <div aria-hidden="true" className="mb-3 flex h-3 overflow-hidden rounded-full bg-gray-800">
               {stages.map(({ label, count, color }) => <div key={label} className={color} style={{ width: `${count / total * 100}%` }} />)}
             </div>}
@@ -188,10 +196,11 @@ export default function Statistics() {
                 ))}
               </dl>
             </div>
-            <p className="mt-4 text-xs text-gray-400">As revisões pendentes, futuras e sem agendamento somam os cartões já estudados; os nunca estudados só entram na fila após a primeira avaliação.</p>
+            {memory && <p className="mt-3 text-xs text-gray-400">Memória estimada atual · FSRS: <strong className="text-gray-200">{accuracyPercent.format(memory.average)}</strong> ({number.format(memory.count)} cards com estado FSRS). Estimativa, não garantia.</p>}
+            <p className="mt-3 text-xs text-gray-400">Os estágios consideram o histórico registrado deste modelo, independentemente do período.</p>
           </section>
-          <ActivityStatistics cards={scopedCards} now={now} period={period} stats={stats} />
-          <p className="text-xs text-gray-400 lg:col-span-2">O período filtra as avaliações dos cards presentes na coleção atual. Cards cadastrados, estágios e revisões pendentes, futuras ou sem agendamento mostram a situação atual do deck.</p>
+          <WeeklyRetention key={`${period.value}-${algorithm}-${selectedDeck?.id ?? "all"}`} cards={scopedCards} decks={scopedDecks} now={now} period={period} settings={activeSettings} />
+          <p className="text-xs text-gray-400 lg:col-span-2">Avaliações, progresso e retenção referem-se apenas ao modelo selecionado ({modelName}). O total de cards é da coleção filtrada. Os agendamentos refletem as revisões do modelo; a fila de Revisão continua reunindo todos os cards agendados.</p>
         </>
       )}
     </div>
