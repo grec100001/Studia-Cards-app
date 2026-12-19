@@ -19,13 +19,14 @@ function toFsrsRating(event) {
     event[2] === 4 ? Rating.Good : Rating.Easy;
 }
 
-function historyOf(card) {
-  return (Array.isArray(card.reviewHistory) ? card.reviewHistory : [])
+function historyOf(card, forScheduler = false) {
+  const events = forScheduler ? card.schedulerHistory ?? card.reviewHistory : card.reviewHistory;
+  return (Array.isArray(events) ? events : [])
     .filter(validReviewEvent).sort((a, b) => a[0] - b[0]);
 }
 
 function fsrsStateFor(card, scheduler, now) {
-  const history = historyOf(card).filter(event => event[0] <= now);
+  const history = historyOf(card, true).filter(event => event[0] <= now);
   const stored = card.fsrsState;
   let state = createEmptyCard(new Date(history[0]?.[0] ?? now));
   let start = 0;
@@ -108,9 +109,12 @@ export function calculateReview(card, quality, settings, now = Date.now()) {
       fsrsRatingCounts: { ...card.fsrsRatingCounts, [quality]: (card.fsrsRatingCounts?.[quality] ?? 0) + 1 },
     };
   }
+  const event = [now, algorithm, quality, Date.parse(result.nextReviewDate)];
   return {
     ...result, reviewAlgorithm: algorithm,
-    reviewHistory: [...history, [now, algorithm, quality, Date.parse(result.nextReviewDate)]].sort((a, b) => a[0] - b[0]),
+    metricsLastReviewDate: result.lastReviewDate,
+    reviewHistory: [...history, event].sort((a, b) => a[0] - b[0]),
+    ...(Array.isArray(card.schedulerHistory) && { schedulerHistory: [...historyOf(card, true), event].sort((a,b) => a[0] - b[0]) }),
     correctReviews: totals.correct + Number(correct),
     incorrectReviews: totals.incorrect + Number(!correct),
   };

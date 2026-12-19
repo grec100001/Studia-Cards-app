@@ -1,3 +1,4 @@
+import { metricsLastReview } from "./resetProgress.js";
 import { evaluationTotals, countsForRatings, SM2_RATINGS, FSRS_RATINGS } from "./schedulerData.js";
 import { hasStudyHistory, isDueForReview } from "./sm2.js";
 
@@ -23,7 +24,7 @@ export function getStudyStatistics(cards, now = Date.now()) {
   };
 
   for (const card of cards) {
-    const last = new Date(card.lastReviewDate ?? NaN);
+    const last = new Date(metricsLastReview(card) ?? NaN);
     if (last.toDateString() === today) stats.studiedToday += 1;
 
     countsForRatings(card, SM2_RATINGS, "sm2").forEach((count, index) => {

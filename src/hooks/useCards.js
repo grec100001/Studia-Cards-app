@@ -1,3 +1,4 @@
+import { resetCollectionProgress } from "../utils/resetProgress";
 import { schedulerSettings, isSchedulerSettings } from "../utils/schedulerData";
 import { createClient } from "@supabase/supabase-js";
 import { AUTH_STORAGE_KEY, readOfflineIdentity } from "../utils/offlineIdentity";
@@ -75,6 +76,10 @@ export function CardsProvider({ children }) {
   function setSchedulerSettings(settings) {
     if (!isSchedulerSettings(settings)) throw new Error("Configuração de revisão inválida.");
     saveCollection({ ...current.current, schedulerSettings: schedulerSettings(settings) }, true);
+  }
+
+  function resetProgress(selection) {
+    saveCollection(resetCollectionProgress(current.current, selection), true);
   }
 
   function setCards(update) {
@@ -159,6 +164,7 @@ export function CardsProvider({ children }) {
     storageError,
     schedulerSettings: schedulerSettings(collection.schedulerSettings),
     setSchedulerSettings,
+    resetProgress,
     accountScope,
     importCollection,
     addCards,

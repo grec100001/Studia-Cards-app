@@ -7,6 +7,7 @@ import { saveVisualStyle, VISUAL_STYLES } from "../utils/visualStyle";
 import { useVisualStyle } from "../hooks/useVisualStyle";
 import { assertFileSize, IMPORT_LIMITS } from "../utils/importLimits";
 import InstallWebApp from "./InstallWebApp";
+import ResetProgressOptions from "./ResetProgressOptions";
 import SchedulerOptions from "./SchedulerOptions";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
@@ -119,6 +120,9 @@ export default function CollectionOptions() {
           <p id="restore-progress-help" className="px-3 pb-2 text-xs text-gray-400">
             Adiciona à coleção os baralhos e cards da cópia que ainda faltam, com o progresso salvo.
           </p>
+          <div className="border-t border-gray-800 pt-1">
+            <ResetProgressOptions className={actionClass} onOpen={() => { if (menuRef.current) menuRef.current.open = false; }} />
+          </div>
           <div className="border-t border-gray-800 pt-1">
             <InstallWebApp className={actionClass} />
           </div>

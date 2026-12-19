@@ -38,7 +38,7 @@ export function readCollectionBackup(text) {
         ["correctReviews", "incorrectReviews"].some((field) =>
           card[field] != null && (!Number.isSafeInteger(card[field]) || card[field] < 0)
         ) ||
-        ["nextReviewDate", "lastReviewDate"].some((field) =>
+        ["nextReviewDate", "lastReviewDate", "metricsLastReviewDate"].some((field) =>
           card[field] != null && (typeof card[field] !== "string" || !Number.isFinite(Date.parse(card[field])))
         ) ||
         (card.ratingCounts != null && (typeof card.ratingCounts !== "object" || Array.isArray(card.ratingCounts) ||
@@ -46,6 +46,7 @@ export function readCollectionBackup(text) {
         (card.fsrsRatingCounts != null && (typeof card.fsrsRatingCounts !== "object" || Array.isArray(card.fsrsRatingCounts) ||
           Object.entries(card.fsrsRatingCounts).some(([key, value]) => !/^[1-4]$/.test(key) || !Number.isSafeInteger(value) || value < 0))) ||
         (card.reviewHistory != null && (!Array.isArray(card.reviewHistory) || !card.reviewHistory.every(validReviewEvent))) ||
+        (card.schedulerHistory != null && (!Array.isArray(card.schedulerHistory) || !card.schedulerHistory.every(validReviewEvent))) ||
         (card.fsrsState != null && !validFsrsState(card.fsrsState)) ||
         (card.reviewAlgorithm != null && !["sm2", "fsrs"].includes(card.reviewAlgorithm)) ||
         (card.notes != null && typeof card.notes !== "string") ||
