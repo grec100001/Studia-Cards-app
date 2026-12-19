@@ -40,6 +40,8 @@ export default function CreateCard({ topic }) {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  const [promptExample, setPromptExample] = useState(PROMPT_SCRIPTS[0]);
+  const promptExampleRef = useRef(null);
   const promptGuideRef = useRef(null);
   const imageGuideRef = useRef(null);
   const promptInputRef = useRef(null);
@@ -268,6 +270,43 @@ export default function CreateCard({ topic }) {
         </section>
       )}
       <PromptGuide ref={promptGuideRef} />
+      <dialog
+        ref={promptExampleRef}
+        aria-labelledby="prompt-example-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom) {
+              event.currentTarget.close();
+            }
+          }
+        }}
+        className="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-5 text-gray-200 backdrop:bg-black/70"
+      >
+        <h3 id="prompt-example-title" className="text-lg font-semibold text-white">{promptExample.label}</h3>
+        <p className="mt-2 text-sm">{promptExample.description}</p>
+        {promptExample.id === "caderno_erros" && (
+          <p className="mt-2 text-xs text-gray-400">Envie a questão que errou, o gabarito ou a correção e a fonte de estudo.</p>
+        )}
+        {promptExample.id === "oclusao_imagem" && (
+          <p className="mt-2 text-xs text-gray-400">No card real, uma máscara cobre a região da imagem na frente.</p>
+        )}
+        <div className="mt-4 space-y-2">
+          <div className="rounded-lg border border-gray-700 bg-gray-950 p-3">
+            <p className="text-xs font-semibold text-indigo-400">Frente</p>
+            <p className="mt-1 text-sm text-gray-200">{promptExample.example.front}</p>
+          </div>
+          <div className="rounded-lg border border-gray-700 bg-gray-950 p-3">
+            <p className="text-xs font-semibold text-indigo-400">Verso</p>
+            <p className="mt-1 text-sm text-gray-200">{promptExample.example.back}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-gray-400">Exemplo ilustrativo. Os seus cards devem seguir o material fornecido.</p>
+        <form method="dialog" className="mt-4 text-right">
+          <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-on-accent hover:bg-indigo-500">Fechar</button>
+        </form>
+      </dialog>
       <DailyNotice
         ref={imageGuideRef}
         confirmationKey="studia-cards-image-guide-confirmed"
@@ -408,7 +447,7 @@ export default function CreateCard({ topic }) {
         </div>
       ) : mode === "ai" ? (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
             {/* Script de Prompt */}
             <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2.5">
               <label className="block text-sm font-medium text-white">
@@ -417,28 +456,46 @@ export default function CreateCard({ topic }) {
               <div
                 role="group"
                 aria-label="Modelo de prompt"
-                className="grid grid-cols-2 gap-2"
+                className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3"
               >
                 {PROMPT_SCRIPTS.map((script) => (
-                  <button
-                    key={script.id}
-                    type="button"
-                    aria-pressed={promptScript === script.id}
-                    onClick={() => {
-                      setPromptScript(script.id);
-                      setError("");
-                      if (script.id === "extracao_total") {
-                        setCardCount("auto");
-                      }
-                    }}
-                    className={`min-w-0 w-full min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${
-                      promptScript === script.id
-                        ? "bg-indigo-600 text-on-accent border-indigo-500"
-                        : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
-                    }`}
-                  >
-                    {script.label}
-                  </button>
+                  <div key={script.id} className="relative min-w-0">
+                    <button
+                      type="button"
+                      aria-pressed={promptScript === script.id}
+                      onClick={() => {
+                        setPromptScript(script.id);
+                        setError("");
+                        if (script.id === "extracao_total") {
+                          setCardCount("auto");
+                        }
+                      }}
+                      className={`min-w-0 w-full h-full min-h-12 pl-2 pr-9 py-2 rounded-lg text-xs font-medium break-words transition-colors border ${
+                        promptScript === script.id
+                          ? "bg-indigo-600 text-on-accent border-indigo-500"
+                          : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
+                      }`}
+                    >
+                      {script.label}
+                    </button>
+                    <button
+                      type="button"
+                      title={`Sobre ${script.label}`}
+                      aria-label={`Ver exemplo de ${script.label}`}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setPromptExample(script);
+                        promptExampleRef.current?.showModal();
+                      }}
+                      className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
+                        promptScript === script.id
+                          ? "border-current text-on-accent hover:opacity-80"
+                          : "border-gray-700 bg-gray-900 text-gray-300 hover:text-white hover:border-indigo-400"
+                      }`}
+                    >
+                      ?
+                    </button>
+                  </div>
                 ))}
               </div>
               <p className="text-xs text-gray-400">
@@ -459,8 +516,8 @@ export default function CreateCard({ topic }) {
               )}
             </div>
 
-            <div className="flex items-center gap-4 flex-wrap lg:flex-col lg:items-stretch lg:gap-5">
-              <div className="flex items-center gap-2 flex-wrap lg:justify-center">
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap lg:flex-col lg:items-stretch">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-center">
                 <select
                   value={cardCount}
                   onChange={(e) => setCardCount(e.target.value)}
@@ -495,7 +552,7 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
-              <div className="w-full max-w-md rounded-lg border border-gray-700 px-2 py-1 sm:w-auto sm:flex-1 sm:min-w-[320px] lg:order-first lg:w-full lg:min-w-0 lg:max-w-none lg:flex-none lg:py-2.5">
+              <div className="w-full min-w-0 rounded-lg border border-gray-700 px-2 py-2 sm:flex-1 sm:min-w-[280px] lg:order-first lg:w-full lg:min-w-0 lg:flex-none">
                 <input type="range" min="0" max="2" step="1"
                   aria-label="Foco dos cards"
                   aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
@@ -551,7 +608,7 @@ export default function CreateCard({ topic }) {
 
           <div className="space-y-3">
             <p className="text-sm text-gray-300">
-              Cole o prompt na IA e anexe os PDFs, imagens ou capturas de tela da fonte. Depois, use Importar cards.
+              Cole o prompt na IA com o material de referência. A IA deve usar somente esse conteúdo. Confira os cards antes de importar.
             </p>
             <div className="relative flex flex-wrap gap-2">
               <button
