@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import DeckExportDialog from "../components/DeckExportDialog";
+import CardHistoryDialog from "../components/CardHistoryDialog";
 import DeckImportDialog from "../components/DeckImportDialog";
 import { useCards } from "../hooks/useCards";
 import { useReviewClock } from "../hooks/useReviewClock";
 import { getDueCards } from "../utils/sm2";
+import { formatReviewDelay } from "../utils/scheduler";
 
 export default function Decks() {
   const {
@@ -26,6 +28,8 @@ export default function Decks() {
   const [feedback, setFeedback] = useState("");
   const importDialogRef = useRef(null);
   const exportDialogRef = useRef(null);
+  const historyDialogRef = useRef(null);
+  const [historyCardId, setHistoryCardId] = useState(null);
 
   function showFeedback(msg) {
     setFeedback(msg);
@@ -88,6 +92,7 @@ export default function Decks() {
         }}
       />
       <DeckExportDialog dialogRef={exportDialogRef} activeDeckId={activeDeck?.id} />
+      <CardHistoryDialog dialogRef={historyDialogRef} card={cards.find(card => card.id === historyCardId)} />
       {/* Cabeçalho e criação manual de deck */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -370,9 +375,19 @@ export default function Decks() {
                       {card.back}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
-                      <span>EF: {card.easeFactor ?? 2.5}</span>
-                      <span>Intervalo: {card.interval ?? 1}d</span>
-                      <span>Revisões: {card.repetitions ?? 0}</span>
+                      {card.reviewAlgorithm === "fsrs" ? (
+                        <>
+                          <span>FSRS</span>
+                          <span>Intervalo: {card.reviewCancelled || !card.nextReviewDate ? "—" : formatReviewDelay(Date.parse(card.nextReviewDate) - Date.parse(card.lastReviewDate))}</span>
+                          <span>Acertos seguidos: {card.repetitions ?? 0}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>EF: {card.easeFactor ?? 2.5}</span>
+                          <span>Intervalo: {card.interval ?? 1}d</span>
+                          <span>Revisões: {card.repetitions ?? 0}</span>
+                        </>
+                      )}
                       {decks.length > 1 && (
                         <label className="flex items-center gap-1.5 text-gray-400">
                           <span>Deck:</span>
@@ -393,6 +408,11 @@ export default function Decks() {
                       )}
                     </div>
                   </div>
+                  <div className="flex flex-shrink-0 flex-col items-end gap-2">
+                    <button type="button" aria-haspopup="dialog" onClick={() => {
+                      setHistoryCardId(card.id);
+                      historyDialogRef.current?.showModal();
+                    }} className="rounded-md border border-gray-700 px-2 py-1 text-xs text-gray-300 hover:text-white">Histórico</button>
                   <button
                     onClick={() => deleteCard(card.id)}
                     title="Excluir card"
@@ -400,6 +420,7 @@ export default function Decks() {
                   >
                     ✕
                   </button>
+                  </div>
                 </div>
               );
             })}

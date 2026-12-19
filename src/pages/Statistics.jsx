@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import ActivityStatistics from "../components/ActivityStatistics";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
 import { useReviewClock } from "../hooks/useReviewClock";
@@ -13,10 +15,10 @@ export default function Statistics() {
   const glass = useVisualStyle() === "glass";
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDeck = decks.find((deck) => deck.id === searchParams.get("deck"));
-  const scopedCards = selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards;
+  const scopedCards = useMemo(() => selectedDeck ? cards.filter((card) => card.deckId === selectedDeck.id) : cards, [cards, selectedDeck?.id]);
   const now = useReviewClock();
   const { total, newCount, learning, established, studiedToday, dueNow, scheduled, unscheduled,
-    correct, incorrect, responses, accuracy, ratings, classified, legacy, studied } =
+    correct, incorrect, responses, accuracy, ratings, fsrsRatings, sm2Classified, fsrsClassified, classified, legacy, studied } =
     getStudyStatistics(scopedCards, now);
   const accuracyColor = accuracy < 0.5 ? "bg-red-500" : accuracy < 0.7 ? "bg-orange-500" : "bg-emerald-500";
   const metrics = [
@@ -101,19 +103,27 @@ export default function Statistics() {
             <p className="mt-3 text-sm text-gray-300">{number.format(correct)} acertos · {number.format(incorrect)} erros · {number.format(responses)} avaliações</p>
             <div className="stats-rating-section mt-3 space-y-2">
               <h4 className="stats-panel-title font-semibold text-white">Distribuição por botão</h4>
-              {ratings.map(r => (
-                <div key={r.label} className="stats-rating-row text-sm text-gray-300">
-                  <span>{r.label}</span>
-                  <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
-                    <div className={`h-full ${r.color}`} style={{ width: `${classified ? r.count / classified * 100 : 0}%` }} />
-                  </div>
-                  <span className="stats-rating-value tabular-nums">{number.format(r.count)} · {classified ? accuracyPercent.format(r.count / classified) : "0%"}</span>
+              {[
+                ...(sm2Classified || !fsrsClassified ? [{ name: "SM-2 adaptado", group: ratings, count: sm2Classified }] : []),
+                ...(fsrsClassified ? [{ name: "FSRS", group: fsrsRatings, count: fsrsClassified }] : []),
+              ].map(({ name, group, count }) => (
+                <div key={name} className="space-y-2">
+                  {fsrsClassified > 0 && <p className="text-xs font-medium text-gray-400">{name} · {number.format(count)} avaliações</p>}
+                  {group.map(r => (
+                    <div key={r.label} className="stats-rating-row text-sm text-gray-300">
+                      <span>{r.label}</span>
+                      <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
+                        <div className={`h-full ${r.color}`} style={{ width: `${count ? r.count / count * 100 : 0}%` }} />
+                      </div>
+                      <span className="stats-rating-value tabular-nums">{number.format(r.count)} · {count ? accuracyPercent.format(r.count / count) : "0%"}</span>
+                    </div>
+                  ))}
                 </div>
               ))}
               <p className="text-xs text-gray-400">{number.format(classified)} avaliações com classificação registrada. {classified === 0 ? "Os 0% indicam ausência de avaliações detalhadas, não desempenho." : ""} {legacy > 0 ? number.format(legacy) + " avaliações antigas sem classificação por botão, mantidas no total de acertos e erros." : ""}</p>
             </div>
             <p className="mt-3 text-sm text-gray-400">
-              Nas avaliações, “Ok”, “Fácil” e “Fácil demais” contam como acertos. “Difícil” e “Errei” contam como erros.
+              No SM-2, “Ok”, “Fácil” e “Fácil demais” são acertos. “Difícil” e “Errei” são erros. No FSRS, somente “Errei” é erro; “Difícil” é um acerto com esforço.
             </p>
           </section>
 
@@ -153,6 +163,7 @@ export default function Statistics() {
             </div>
             <p className="mt-4 text-xs text-gray-400">As revisões pendentes, futuras e sem agendamento somam os cartões já estudados; os nunca estudados só entram na fila após a primeira avaliação.</p>
           </section>
+          <ActivityStatistics cards={scopedCards} now={now} />
           <p className="text-xs text-gray-400 lg:col-span-2">Estatísticas calculadas a partir dos cartões presentes na coleção atual e de suas avaliações registradas.</p>
         </>
       )}

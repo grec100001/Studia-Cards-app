@@ -7,11 +7,12 @@ import { saveVisualStyle, VISUAL_STYLES } from "../utils/visualStyle";
 import { useVisualStyle } from "../hooks/useVisualStyle";
 import { assertFileSize, IMPORT_LIMITS } from "../utils/importLimits";
 import InstallWebApp from "./InstallWebApp";
+import SchedulerOptions from "./SchedulerOptions";
 
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
 
 export default function CollectionOptions() {
-  const { cards, decks, importCollection, storageError } = useCards();
+  const { cards, decks, importCollection, storageError, schedulerSettings } = useCards();
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
@@ -52,7 +53,7 @@ export default function CollectionOptions() {
 
   function exportBackup() {
     setError("");
-    downloadFile(createCollectionBackup({ cards, decks }), "application/json", "studia-cards-backup.json");
+    downloadFile(createCollectionBackup({ cards, decks, schedulerSettings }), "application/json", "studia-cards-backup.json");
     setMessage("Download solicitado. Confira a pasta Downloads do navegador.");
   }
 
@@ -120,6 +121,9 @@ export default function CollectionOptions() {
           </p>
           <div className="border-t border-gray-800 pt-1">
             <InstallWebApp className={actionClass} />
+          </div>
+          <div className="border-t border-gray-800 pt-1">
+            <SchedulerOptions className={actionClass} />
           </div>
           <details className="border-t border-gray-800 pt-1">
             <summary className={`flex cursor-pointer list-none items-center justify-between ${actionClass}`}>

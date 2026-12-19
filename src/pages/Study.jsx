@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { calculateSM2 } from "../utils/sm2";
+import { calculateReview } from "../utils/scheduler";
 import StudyCard from "../components/StudyCard";
 import { useCards } from "../hooks/useCards";
 
 export default function Study() {
-  const { cards, decks, updateCard } = useCards();
+  const { cards, decks, updateCard, schedulerSettings } = useCards();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDeck = decks.find(deck => deck.id === searchParams.get("deck"));
   const scopedCards = selectedDeck ? cards.filter(card => card.deckId === selectedDeck.id) : cards;
@@ -28,12 +28,12 @@ export default function Study() {
           ))}
         </select>
       </div>
-      <StudySession key={selectedDeck?.id ?? "all"} cards={scopedCards} decks={decks} updateCard={updateCard} />
+      <StudySession key={selectedDeck?.id ?? "all"} cards={scopedCards} decks={decks} updateCard={updateCard} settings={schedulerSettings} />
     </div>
   );
 }
 
-function StudySession({ cards, decks, updateCard }) {
+function StudySession({ cards, decks, updateCard, settings }) {
   const [completed, setCompleted] = useState(() => new Set());
   const pending = cards.filter(card => !completed.has(card.id));
   const currentCard = pending[0];
@@ -62,7 +62,7 @@ function StudySession({ cards, decks, updateCard }) {
   }
 
   function handleRate(quality) {
-    updateCard(calculateSM2(currentCard, quality));
+    updateCard(calculateReview(currentCard, quality, settings));
     setCompleted(previous => new Set([...previous, currentCard.id]));
   }
 

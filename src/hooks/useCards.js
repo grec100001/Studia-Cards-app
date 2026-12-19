@@ -1,3 +1,4 @@
+import { schedulerSettings, isSchedulerSettings } from "../utils/schedulerData";
 import { createClient } from "@supabase/supabase-js";
 import { AUTH_STORAGE_KEY, readOfflineIdentity } from "../utils/offlineIdentity";
 import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
@@ -71,6 +72,11 @@ export function CardsProvider({ children }) {
     setCollection(next);
   }
 
+  function setSchedulerSettings(settings) {
+    if (!isSchedulerSettings(settings)) throw new Error("Configuração de revisão inválida.");
+    saveCollection({ ...current.current, schedulerSettings: schedulerSettings(settings) }, true);
+  }
+
   function setCards(update) {
     const data = current.current;
     saveCollection({ ...data, cards: update(data.cards) });
@@ -141,7 +147,7 @@ export function CardsProvider({ children }) {
     const targetDeckId = remaining[0]?.id || DEFAULT_DECK_ID;
 
     saveCollection({
-      decks: remaining,
+      ...data, decks: remaining,
       cards: data.cards.map((card) => (card.deckId === deckId ? { ...card, deckId: targetDeckId } : card)),
     });
     return true;
@@ -151,6 +157,8 @@ export function CardsProvider({ children }) {
     cards,
     decks,
     storageError,
+    schedulerSettings: schedulerSettings(collection.schedulerSettings),
+    setSchedulerSettings,
     accountScope,
     importCollection,
     addCards,

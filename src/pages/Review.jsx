@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
-import { calculateSM2, cancelReview, getDueCards, rescheduleReview, REVIEW_DELAY_OPTIONS } from "../utils/sm2";
+import { calculateReview } from "../utils/scheduler";
+import { cancelReview, getDueCards, rescheduleReview, REVIEW_DELAY_OPTIONS } from "../utils/sm2";
 import StudyCard from "../components/StudyCard";
+import ReviewForecast from "../components/ReviewForecast";
 
 function ReviewActions({ card, onDelay, onCancel }) {
   const [minutes, setMinutes] = useState("10");
@@ -21,7 +23,7 @@ function ReviewActions({ card, onDelay, onCancel }) {
 }
 
 export default function Review({ topic }) {
-  const { cards, decks, updateCard } = useCards();
+  const { cards, decks, updateCard, schedulerSettings } = useCards();
   const [params, setParams] = useSearchParams();
   const [now, setNow] = useState(Date.now);
   const [feedback, setFeedback] = useState("");
@@ -73,7 +75,7 @@ export default function Review({ topic }) {
   }
 
   function handleRate(quality) {
-    updateCard(calculateSM2(currentCard, quality));
+    updateCard(calculateReview(currentCard, quality, schedulerSettings));
     setFeedback("Avaliação salva. A próxima revisão foi programada.");
     finishCard();
   }
@@ -87,6 +89,7 @@ export default function Review({ topic }) {
         </div>
         {reviewing && <button onClick={() => selectReview(null, null)} className="rounded-lg border border-gray-700 px-4 py-2 text-sm text-white">← Voltar às revisões</button>}
       </header>
+      {!reviewing && <ReviewForecast cards={scopedCards} now={now} />}
       {feedback && <p role="status" className="rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm text-gray-300">{feedback}</p>}
 
       {reviewing && currentCard ? (
