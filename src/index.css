@@ -496,9 +496,24 @@
   white-space: nowrap;
 }
 .studia-brand img { display: block; flex: 0 0 26px; width: 26px; height: 26px; }
-.studia-brand-accent { color: #55d9c7; }
-:root[data-theme="claro"] .studia-brand-accent { color: #14766c; }
-:root[data-theme="claro"] .studia-brand img { filter: brightness(.63); }
+/* The same luminous teal mark is used by the header, favicon and installed app. */
+.studia-brand > span { text-shadow: 0 0 8px rgb(119 239 220 / .16); }
+.studia-brand-accent {
+  color: #72e6d2;
+  text-shadow: 0 0 8px rgb(70 227 195 / .3);
+}
+@supports (background-clip: text) {
+  :root:not([data-theme="claro"]) .studia-brand-accent {
+    background: linear-gradient(135deg, #b2f6e9 5%, #57d6c3 65%, #39c0ae);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 4px rgb(70 227 195 / .25));
+  }
+}
+:root[data-theme="claro"] .studia-brand > span { text-shadow: 0 1px 5px rgb(24 124 111 / .1); }
+:root[data-theme="claro"] .studia-brand-accent { color: #14766c; text-shadow: 0 1px 5px rgb(24 124 111 / .14); }
+:root[data-theme="claro"] .studia-brand img { filter: brightness(.85); }
 :root[data-style="glass"] .studia-nav-menu { min-width: 0; }
 :root[data-style="glass"] .studia-nav-link {
   display: inline-flex;

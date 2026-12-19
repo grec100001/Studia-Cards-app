@@ -137,7 +137,7 @@ export default function Statistics() {
               </div>
             )}
             <p className="mt-3 text-sm text-gray-300">{number.format(correct)} acertos · {number.format(incorrect)} erros · {number.format(responses)} avaliações</p>
-            <div className="stats-rating-section mt-3 space-y-2">
+            <div className="stats-rating-section mt-3 space-y-2 sm:mt-4 sm:space-y-3">
               <h4 className="stats-panel-title font-semibold text-white">Distribuição por botão</h4>
               <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <strong className="text-sm font-bold text-white">{modelName}</strong>
@@ -145,7 +145,7 @@ export default function Statistics() {
               </p>
               {responses === 0 && <p className="text-xs text-gray-400">Nenhuma avaliação deste modelo no período e deck selecionados.</p>}
               {ratings.map(r => (
-                <div key={r.label} className="stats-rating-row text-sm text-gray-300">
+                <div key={r.label} className="stats-rating-row text-sm text-gray-300 sm:min-h-7 sm:py-1">
                   <span>{r.label}</span>
                   <div className={`stats-track rounded-full bg-gray-800 overflow-hidden ${glass ? "h-2.5" : "h-2"}`} aria-hidden="true">
                     <div className={`h-full ${r.color}`} style={{ width: `${responses ? r.count / responses * 100 : 0}%` }} />
@@ -154,7 +154,7 @@ export default function Statistics() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-gray-400">{algorithm === "fsrs"
+            <p className="mt-3 text-xs text-gray-400 sm:mt-4">{algorithm === "fsrs"
               ? "FSRS: Difícil, Ok e Fácil são acertos. Errei é erro."
               : "SM-2: Ok, Fácil e Fácil demais são acertos. Difícil e Errei são erros."}</p>
             {undatedResponses > 0 && <p className="mt-1 text-xs text-gray-400">{number.format(undatedResponses)} avaliações antigas classificadas neste modelo, mas sem data, incluídas nos totais.</p>}
