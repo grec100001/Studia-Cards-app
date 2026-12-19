@@ -89,3 +89,14 @@ test("file, image, and pasted text limits reject oversized inputs before parsing
   assert.throws(() => assertTextSize("éé",3));
   assert.doesNotThrow(() => assertTextSize("éé",4));
 });
+
+test("configured import limits allow exactly 2 MiB per image, 3 MiB per batch and 16 images", () => {
+  const MiB = 1024 * 1024;
+  assert.deepEqual(IMPORT_LIMITS, { backup: 16 * MiB, text: MiB, image: 2 * MiB, imagesTotal: 3 * MiB, imagesCount: 16 });
+  assert.doesNotThrow(() => assertImageFiles([{size:2 * MiB}, {size:MiB}]));
+  assert.throws(() => assertImageFiles([{size:2 * MiB}, {size:MiB + 1}]));
+  assert.doesNotThrow(() => assertImageFiles(Array.from({length:16}, () => ({size:1}))));
+  assert.throws(() => assertImageFiles(Array.from({length:17}, () => ({size:1}))));
+  assert.doesNotThrow(() => assertTextSize("a".repeat(MiB), IMPORT_LIMITS.text));
+  assert.throws(() => assertTextSize("a".repeat(MiB + 1), IMPORT_LIMITS.text));
+});

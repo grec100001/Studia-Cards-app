@@ -1,10 +1,10 @@
 const MiB = 1024 * 1024;
 export const IMPORT_LIMITS = Object.freeze({
   backup: 16 * MiB,
-  text: 5 * MiB,
-  image: 5 * MiB,
-  imagesTotal: 8 * MiB,
-  imagesCount: 32,
+  text: 1 * MiB,
+  image: 2 * MiB,
+  imagesTotal: 3 * MiB,
+  imagesCount: 16,
 });
 
 export function assertFileSize(file, limit) {
