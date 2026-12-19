@@ -82,13 +82,9 @@ function AppContent() {
     <div className="app-shell flex flex-col">
       {/* Navbar */}
       <nav className="studia-nav border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
-        <span className="studia-brand relative block min-w-0 w-full max-w-[261px]">
-          <img src={import.meta.env.BASE_URL + "studia-fundo.webp"} alt="" width={1080} height={162} className="block w-full h-auto" />
-          <svg role="img" aria-label="Studia Cards" viewBox="0 0 164 32"
-            className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[109px]">
-            <text x="82" y="25" textAnchor="middle" textLength="159" lengthAdjust="spacingAndGlyphs"
-              fontFamily="Georgia, serif" fontWeight="bold" fontSize="28" fill="#071627">Studia Cards</text>
-          </svg>
+        <span className="studia-brand">
+          <img src={import.meta.env.BASE_URL + "studia-raio.svg"} alt="" width={26} height={26} />
+          <span>Studia <span className="studia-brand-accent">Cards</span></span>
         </span>
         <div className="studia-nav-menu col-span-2 row-start-2 flex flex-wrap justify-center gap-x-3 gap-y-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-start md:gap-x-2">
           <NavLink to="/">Início</NavLink>

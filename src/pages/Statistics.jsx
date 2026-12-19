@@ -125,14 +125,15 @@ export default function Statistics() {
             <div className="stats-rating-section mt-3 space-y-2">
               <h4 className="stats-panel-title font-semibold text-white">Distribuição por botão</h4>
               {[
-                ...(sm2Classified || !fsrsClassified ? [{ name: "SM-2 adaptado", group: ratings, count: sm2Classified }] : []),
-                ...(fsrsClassified ? [{ name: "FSRS", group: fsrsRatings, count: fsrsClassified }] : []),
+                { name: "SM-2 adaptado", group: ratings, count: sm2Classified },
+                { name: "FSRS", group: fsrsRatings, count: fsrsClassified },
               ].map(({ name, group, count }) => (
                 <div key={name} className="space-y-2">
-                  {fsrsClassified > 0 && <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <strong className="text-sm font-bold text-white">{name}</strong>
                     <span className="text-xs text-gray-400">· {number.format(count)} avaliações</span>
-                  </p>}
+                  </p>
+                  {count === 0 && <p className="text-xs text-gray-400">Nenhuma avaliação deste modelo no período e deck selecionados.</p>}
                   {group.map(r => (
                     <div key={r.label} className="stats-rating-row text-sm text-gray-300">
                       <span>{r.label}</span>

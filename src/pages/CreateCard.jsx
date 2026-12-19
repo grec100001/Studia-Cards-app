@@ -448,16 +448,16 @@ export default function CreateCard({ topic }) {
         </div>
       ) : mode === "ai" ? (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] lg:items-stretch">
             {/* Script de Prompt */}
-            <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2.5 lg:space-y-3">
+            <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2.5 lg:flex lg:flex-col lg:space-y-3">
               <label className="block text-sm font-medium text-white">
                 Modelo de prompt
               </label>
               <div
                 role="group"
                 aria-label="Modelo de prompt"
-                className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3"
+                className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 lg:gap-3 lg:flex-1 xl:grid-cols-3"
               >
                 {PROMPT_SCRIPTS.map((script) => (
                   <div key={script.id} className="relative min-w-0">
@@ -471,7 +471,7 @@ export default function CreateCard({ topic }) {
                           setCardCount("auto");
                         }
                       }}
-                      className={`min-w-0 w-full h-full min-h-12 pl-2 pr-9 py-2 rounded-lg text-xs font-medium break-words lg:min-h-14 lg:pl-3 lg:pr-10 lg:py-2.5 lg:text-sm transition-colors border ${
+                      className={`min-w-0 w-full h-full min-h-12 pl-2 pr-9 py-2 rounded-lg text-xs font-medium break-words lg:min-h-16 lg:pl-3 lg:pr-10 lg:py-2.5 lg:text-sm transition-colors border ${
                         promptScript === script.id
                           ? "bg-indigo-600 text-on-accent border-indigo-500"
                           : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
@@ -587,13 +587,50 @@ export default function CreateCard({ topic }) {
                   className="block w-full min-w-0 resize-y bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm leading-5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
                 />
               </div>
+              <div className="w-full min-w-0 space-y-2 sm:basis-full lg:mt-auto lg:basis-auto">
+                <div className="relative grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyPrompt}
+                    className="min-w-0 rounded-lg bg-indigo-600 px-2 py-2 text-center text-xs font-semibold leading-tight text-on-accent hover:bg-indigo-500 xl:text-sm"
+                  >
+                    Copiar prompt
+                  </button>
+                  {[
+                    { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
+                    { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
+                  ].map(({ id, name, url }) => (
+                    <div key={id} className="group min-w-0">
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-describedby={`${id}-upload-tip`}
+                        className="flex h-full min-h-10 items-center justify-center rounded-lg border border-gray-700 px-1.5 py-2 text-center text-xs leading-tight text-white hover:bg-gray-800 xl:text-sm"
+                      >
+                        Abrir {name} ↗
+                      </a>
+                      <span
+                        id={`${id}-upload-tip`}
+                        role="tooltip"
+                        className="pointer-events-none absolute left-0 top-full z-10 mt-1 w-max max-w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Entre na sua conta no {name}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa.
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs leading-relaxed text-gray-300">
+                  Copie e cole o prompt na IA com o material de referência. A IA deve usar somente esse conteúdo. Confira os cards antes de importar.
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Prompt preparado */}
           <div className="-mt-2 lg:mt-0">
             <label htmlFor="prepared-prompt" className="mb-2 block text-sm text-gray-400">
-              Prompt em Markdown
+              Prompt
             </label>
             <div className="relative text-sm leading-5">
               <div aria-hidden="true" className="invisible min-h-60 whitespace-pre-wrap break-words border px-4 py-3">
@@ -607,47 +644,7 @@ export default function CreateCard({ topic }) {
                 className="absolute inset-0 h-full w-full resize-none overflow-hidden break-words rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 focus:border-indigo-500 focus:outline-none"
               />
             </div>
-
           </div>
-
-          <div className="space-y-3">
-            <p className="text-sm text-gray-300">
-              Cole o prompt na IA com o material de referência. A IA deve usar somente esse conteúdo. Confira os cards antes de importar.
-            </p>
-            <div className="relative flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleCopyPrompt}
-                className="bg-indigo-600 hover:bg-indigo-500 text-on-accent font-semibold px-4 py-2 rounded-lg"
-              >
-                Copiar prompt
-              </button>
-              {[
-                { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
-                { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
-              ].map(({ id, name, url }) => (
-                <div key={id} className="group">
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-describedby={`${id}-upload-tip`}
-                    className="block border border-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg"
-                  >
-                    Abrir {name} ↗
-                  </a>
-                  <span
-                    id={`${id}-upload-tip`}
-                    role="tooltip"
-                    className="pointer-events-none absolute left-0 top-full z-10 mt-1 w-max max-w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-                  >
-                    Entre na sua conta no {name}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa.
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
         </div>
       ) : (
         <div className="flex flex-col gap-4">
