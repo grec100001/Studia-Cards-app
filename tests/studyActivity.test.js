@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getReviewForecast, getActivity, dayStart, dayKey, activityLevel } from "../src/utils/studyActivity.js";
+import { getReviewForecast, getActivity, dayStart, dayKey, activityLevel, groupActivityDays } from "../src/utils/studyActivity.js";
 import { calculateReview, estimatedRecall } from "../src/utils/scheduler.js";
 
 const now = new Date(2026,11,18,12).getTime();
@@ -46,4 +46,22 @@ test("recall estimate exists only for a valid latest FSRS state and decreases ov
   assert.ok(p1>=.99 && p2<p1 && p2>=0);
   assert.equal(estimatedRecall({...first,reviewAlgorithm:"sm2"},now),null);
   assert.equal(estimatedRecall({},now),null);
+});
+
+test("all-time activity begins at the earliest real event and groups long charts without losing reviews", () => {
+  const cards = [{ reviewHistory: [[at(-240), "sm2", 3], [at(-90), "fsrs", 1], [at(-1), "fsrs", 2], [at(1), "sm2", 4]], correctReviews: 50 }];
+  const all = getActivity(cards, now, null);
+  assert.equal(all.days.length, 241);
+  assert.equal(all.total, 3);
+  assert.equal(all.activeDays, 3);
+  assert.equal(dayKey(all.days[0].date), dayKey(at(-240)));
+  assert.equal(dayKey(all.days.at(-1).date), dayKey(now));
+  const chart = groupActivityDays(all.days);
+  assert.ok(chart.groups.length <= 30);
+  assert.equal(chart.groups.reduce((total, item) => total + item.count, 0), 3);
+  assert.equal(chart.groups.reduce((total, item) => total + item.correct, 0), 2);
+  assert.equal(chart.groups.reduce((total, item) => total + item.incorrect, 0), 1);
+  assert.equal(groupActivityDays(getActivity(cards, now, 30).days).groups.length, 30);
+  assert.equal(groupActivityDays(getActivity(cards, now, 90).days).groups.length, 13);
+  assert.equal(getActivity([], now, null).total, 0);
 });

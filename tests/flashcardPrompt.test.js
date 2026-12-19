@@ -75,3 +75,25 @@ test("every model offers a distinct keyboard/touch accessible example dialog", (
   assert.match(source, /promptExample\.example\.back/);
   assert.match(source, /<form method="dialog"/);
 });
+
+test("the optional observations field is compact and sits with the prompt settings", () => {
+  const source = readFileSync(new URL("../src/pages/CreateCard.jsx", import.meta.url), "utf8");
+  assert.equal((source.match(/id="prompt-observation"/g) || []).length, 1);
+  const count = source.indexOf('aria-label="Quantidade de cards"');
+  const focus = source.indexOf('aria-label="Foco dos cards"');
+  const observations = source.indexOf('id="prompt-observation"');
+  const prepared = source.indexOf('id="prepared-prompt"');
+  assert.ok(count < observations && focus < observations && observations < prepared);
+  assert.match(source, /Observações \(opcional\)/);
+  assert.match(source, /ênfase temática em prazos, exceções legais e diferenças entre conceitos/);
+  assert.match(source, /value=\{observation\}\s+onChange=\{\(event\) => setObservation\(event.target.value\)\}/);
+});
+test("thematic emphasis uses the existing optional observations and does not override source fidelity", () => {
+  const note = "Priorize os prazos confirmados no material.";
+  for (const { id } of PROMPT_SCRIPTS) {
+    const prompt = build(id, { observation: note });
+    assert.ok(prompt.includes("## Observações do usuário\n" + note));
+    assert.ok(prompt.indexOf("NÃO INVENTE") < prompt.indexOf(note));
+    assert.doesNotMatch(build(id), /## Observações do usuário/);
+  }
+});
