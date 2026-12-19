@@ -621,7 +621,7 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-gray-300">
-                  Copie e cole o prompt na IA de sua preferência e anexe ou cole o material de referência. A IA deve seguir o prompt e usar exclusivamente o material fornecido, sem recorrer a outras fontes. Confira os cards antes de importar.
+                  Copie e cole o prompt na IA escolhida e anexe o material de referência. Para maior precisão, a IA deve seguir o prompt e utilizar exclusivamente o material fornecido, sem recorrer a outras fontes. Confira os cards antes de importar.
                 </p>
               </div>
             </div>
