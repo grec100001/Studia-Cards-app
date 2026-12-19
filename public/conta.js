@@ -171,14 +171,7 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
     const session=checkedResult(await db.auth.getSession()).session;
     if(!session){
-      const receiveLabel=document.createElement('strong');
-      receiveLabel.textContent='Receber neste aparelho';
-      note.replaceChildren(
-        document.createTextNode('Faça login para salvar seu progresso automaticamente e acessá-lo em outros dispositivos.'),
-        document.createElement('br'), document.createElement('br'),
-        document.createTextNode('No outro aparelho, entre com a mesma conta, toque no status de sincronização e escolha '),
-        receiveLabel, document.createTextNode('.')
-      );
+      note.textContent='Faça login para salvar seu progresso automaticamente e acessá-lo em outros dispositivos.';
       panel.prepend(button('Entrar com Google',async()=>{
         if(hasUnsaved()) {note.textContent='Exporte o progresso não salvo antes de entrar.';return;}
         const redirectTo=new URL(home,location.origin);
