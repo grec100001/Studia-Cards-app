@@ -7,3 +7,8 @@ export function readTopic(search) {
       label.length > 700 || /[\x00-\x1F]/.test(label)) return null;
   return { id, label };
 }
+
+// Preserve the existing afnTopic metadata and route protocol for both maps.
+export function topicSourceLabel(topic) {
+  return topic?.id?.startsWith("tjsp~") ? "Mapa TJSP" : "Mapa AFN";
+}
