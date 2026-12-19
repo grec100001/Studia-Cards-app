@@ -11,13 +11,13 @@ test("web app is scoped to its repository and opens without browser tabs", () =>
   }
   assert.equal(new URL(manifest.id, new URL(manifest.start_url, hostedManifest).origin).pathname, "/Studia-Cards-app/");
   assert.equal(manifest.display, "fullscreen");
-  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest\?v=raio2"/);
+  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest\?v=raio3"/);
 });
 test("manifest ships correctly sized icons on the same host", () => {
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192","512x512"]);
   for (const icon of manifest.icons) {
-    assert.match(icon.src, /^studia-raio-glow-\d+\.png$/);
-    const png = read("public/" + icon.src);
+    assert.match(icon.src, /^studia-raio-glow-\d+\.png\?v=3$/);
+    const png = read("public/" + icon.src.split("?")[0]);
     assert.equal(png.subarray(1,4).toString(), "PNG");
     assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), icon.sizes);
   }

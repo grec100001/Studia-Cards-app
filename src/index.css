@@ -503,16 +503,7 @@
   position: relative;
   isolation: isolate;
 }
-:root[data-style="glass"] .studia-brand::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: -.38rem -.5rem;
-  background:
-    radial-gradient(ellipse at 27% 48%, rgb(71 227 200 / .21), transparent 64%),
-    radial-gradient(ellipse at 62% 23%, rgb(150 240 230 / .12), transparent 72%);
-}
+:root[data-style="glass"] .studia-brand::before { content: none; }
 :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand img {
   filter: drop-shadow(0 0 3px rgb(77 235 204 / .45));
 }
@@ -658,3 +649,11 @@
 .stats-retention-cell[data-tone="near"], .stats-retention-key[data-tone="near"] { background: linear-gradient(120deg,#75511c,#89631d); color: #fff; }
 .stats-retention-cell[data-tone="good"], .stats-retention-key[data-tone="good"] { background: linear-gradient(120deg,#15594f,#237e6e); color: #fff; }
 .stats-retention-cell[data-tone="empty"], .stats-retention-key[data-tone="empty"] { background: rgb(var(--gray-800, 31 41 55)); color: rgb(var(--gray-400, 156 163 175)); }
+
+/* Brand illumination follows the active navigation accent, without a shaded patch. */
+:root[data-style="glass"] .studia-brand img { filter: brightness(1.22) drop-shadow(0 0 4px var(--studia-accent)); }
+:root[data-style="glass"] .studia-brand > span, :root[data-style="glass"] .studia-brand-accent { background: none; color: var(--studia-accent); filter: none; text-shadow: 0 0 5px color-mix(in srgb, var(--studia-accent) 45%, transparent); }
+:root[data-style="glass"] .studia-brand:hover img { filter: brightness(1.5) drop-shadow(0 0 7px var(--studia-accent)); }
+:root[data-style="glass"] .studia-brand:hover > span, :root[data-style="glass"] .studia-brand:hover .studia-brand-accent { text-shadow: 0 0 8px var(--studia-accent); }
+:root[data-style="glass"][data-theme="claro"] .studia-brand img { filter: brightness(.85); }
+:root[data-style="glass"][data-theme="claro"] .studia-brand:hover img { filter: brightness(1) drop-shadow(0 0 3px var(--studia-accent)); }
