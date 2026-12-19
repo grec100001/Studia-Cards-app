@@ -449,14 +449,14 @@ export default function CreateCard({ topic }) {
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] lg:items-start">
             {/* Script de Prompt */}
-            <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-3">
+            <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2.5 lg:space-y-3">
               <label className="block text-sm font-medium text-white">
                 Modelo de prompt
               </label>
               <div
                 role="group"
                 aria-label="Modelo de prompt"
-                className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-2 xl:grid-cols-3"
+                className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3"
               >
                 {PROMPT_SCRIPTS.map((script) => (
                   <div key={script.id} className="relative min-w-0">
@@ -470,7 +470,7 @@ export default function CreateCard({ topic }) {
                           setCardCount("auto");
                         }
                       }}
-                      className={`min-w-0 w-full h-full min-h-14 pl-3 pr-10 py-2.5 rounded-lg text-xs sm:text-sm font-medium break-words transition-colors border ${
+                      className={`min-w-0 w-full h-full min-h-12 pl-2 pr-9 py-2 rounded-lg text-xs font-medium break-words lg:min-h-14 lg:pl-3 lg:pr-10 lg:py-2.5 lg:text-sm transition-colors border ${
                         promptScript === script.id
                           ? "bg-indigo-600 text-on-accent border-indigo-500"
                           : "bg-gray-950 text-gray-300 border-gray-800 hover:border-gray-600 hover:text-white"
@@ -552,7 +552,7 @@ export default function CreateCard({ topic }) {
                   ))}
                 </div>
               </div>
-              <div className="w-full min-w-0 rounded-lg border border-gray-700 px-2 py-1.5 sm:flex-1 sm:min-w-[280px] lg:order-first lg:w-full lg:min-w-0 lg:flex-none">
+              <div className="w-full min-w-0 rounded-lg border border-gray-700 px-2 py-2 sm:flex-1 sm:min-w-[280px] lg:order-first lg:w-full lg:min-w-0 lg:flex-none lg:py-1.5">
                 <input type="range" min="0" max="2" step="1"
                   aria-label="Foco dos cards"
                   aria-valuetext={focusOptions[focusIndex].label + " — " + focusOptions[focusIndex].description}
