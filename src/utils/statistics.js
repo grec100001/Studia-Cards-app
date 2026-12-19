@@ -1,3 +1,4 @@
+import { evaluationTotals, countsForRatings, SM2_RATINGS, FSRS_RATINGS } from "./schedulerData.js";
 import { hasStudyHistory, isDueForReview } from "./sm2.js";
 
 export const RATING_GROUPS = [
@@ -8,6 +9,9 @@ export const RATING_GROUPS = [
   { label: "Fácil demais", keys: [5], color: "bg-teal-500" },
 ];
 
+export const FSRS_RATING_GROUPS = RATING_GROUPS.slice(0, 4).map((group, index) =>
+  ({ ...group, keys: [index + 1] }));
+
 export function getStudyStatistics(cards, now = Date.now()) {
   const today = new Date(now).toDateString();
   const stats = {
@@ -15,24 +19,22 @@ export function getStudyStatistics(cards, now = Date.now()) {
     studiedToday: 0, dueNow: 0, scheduled: 0, unscheduled: 0,
     correct: 0, incorrect: 0,
     ratings: RATING_GROUPS.map(group => ({ ...group, count: 0 })),
+    fsrsRatings: FSRS_RATING_GROUPS.map(group => ({ ...group, count: 0 })),
   };
 
   for (const card of cards) {
     const last = new Date(card.lastReviewDate ?? NaN);
     if (last.toDateString() === today) stats.studiedToday += 1;
 
-    let ratedCorrect = 0;
-    let ratedIncorrect = 0;
-    for (const rating of stats.ratings) {
-      const count = rating.keys.reduce((sum, key) => sum + (card.ratingCounts?.[key] ?? 0), 0);
-      rating.count += count;
-      if (rating.keys[0] >= 3) ratedCorrect += count;
-      else ratedIncorrect += count;
-    }
-    // Os contadores acumulados incluem avaliações antigas sem botão registrado.
-    // Usar o maior valor evita contar o mesmo evento duas vezes e aproveita históricos parciais.
-    stats.correct += Math.max(card.correctReviews ?? 0, ratedCorrect);
-    stats.incorrect += Math.max(card.incorrectReviews ?? 0, ratedIncorrect);
+    countsForRatings(card, SM2_RATINGS, "sm2").forEach((count, index) => {
+      stats.ratings[index].count += count;
+    });
+    countsForRatings(card, FSRS_RATINGS, "fsrs").forEach((count, index) => {
+      stats.fsrsRatings[index].count += count;
+    });
+    const totals = evaluationTotals(card);
+    stats.correct += totals.correct;
+    stats.incorrect += totals.incorrect;
 
     if (!hasStudyHistory(card)) {
       stats.newCount += 1;
@@ -49,7 +51,9 @@ export function getStudyStatistics(cards, now = Date.now()) {
 
   stats.studied = stats.learning + stats.established;
   stats.responses = stats.correct + stats.incorrect;
-  stats.classified = stats.ratings.reduce((sum, rating) => sum + rating.count, 0);
+  stats.sm2Classified = stats.ratings.reduce((sum, rating) => sum + rating.count, 0);
+  stats.fsrsClassified = stats.fsrsRatings.reduce((sum, rating) => sum + rating.count, 0);
+  stats.classified = stats.sm2Classified + stats.fsrsClassified;
   stats.legacy = Math.max(0, stats.responses - stats.classified);
   stats.accuracy = stats.responses > 0 ? stats.correct / stats.responses : null;
   return stats;
