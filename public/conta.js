@@ -34,6 +34,19 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     };
     return b;
   }
+  function showLoginHeader(){
+    const ns='http://www.w3.org/2000/svg';
+    const cloud=document.createElementNS(ns,'svg');
+    for(const [key,value] of Object.entries({'aria-hidden':'true',width:'46',height:'46',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))cloud.setAttribute(key,value);
+    cloud.style.cssText='display:block;margin-bottom:12px;color:inherit';
+    const path=document.createElementNS(ns,'path');
+    path.setAttribute('d','M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 10 4 4 0 0 1 18 18M12 21V11m-4 4 4-4 4 4');
+    cloud.append(path);
+    const title=document.createElement('h2');
+    title.textContent='Salve seu progresso na nuvem';
+    title.style.cssText='font-size:1.5rem;line-height:1.2;font-weight:700;margin:0 0 12px';
+    panel.prepend(cloud,title);
+  }
   const close=button('Fechar',()=>panel.close());
   const returning=new URLSearchParams(location.search).has('code');
   // The SDK is bundled by Vite, so a new offline window does not depend on a CDN.
@@ -171,15 +184,16 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
     const session=checkedResult(await db.auth.getSession()).session;
     if(!session){
-      note.textContent='Faça login para salvar seu progresso automaticamente e acessá-lo em outros dispositivos.';
-      panel.prepend(button('Entrar com Google',async()=>{
+      showLoginHeader();
+      note.textContent='Faça login para salvar seu progresso automaticamente e sincronizá-lo com outros dispositivos.';
+      panel.insertBefore(button('Entrar com Google',async()=>{
         if(hasUnsaved()) {note.textContent='Exporte o progresso não salvo antes de entrar.';return;}
         const redirectTo=new URL(home,location.origin);
         if(location.pathname===redirectTo.pathname && location.search.includes('afn=')){
           sessionStorage.setItem('cards-voltar',location.search);
         }
         checkedResult(await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirectTo.href}}));
-      }));
+      }),close);
       return;
     }
     const uid=session.user.id;
