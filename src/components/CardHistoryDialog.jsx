@@ -1,3 +1,4 @@
+import { metricsLastReview } from "../utils/resetProgress";
 import { useEffect, useId, useState } from "react";
 import { evaluationTotals, validReviewEvent, eventRating } from "../utils/schedulerData";
 import { estimatedRecall, formatReviewDelay } from "../utils/scheduler";
@@ -26,7 +27,7 @@ export default function CardHistoryDialog({ card, dialogRef }) {
         <dl className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-gray-700 bg-gray-950 p-3 text-xs sm:grid-cols-4">
           <div><dt className="text-gray-400">Acertos</dt><dd className="mt-1 text-lg font-semibold tabular-nums text-emerald-400">{totals.correct}</dd></div>
           <div><dt className="text-gray-400">Erros</dt><dd className="mt-1 text-lg font-semibold tabular-nums text-red-400">{totals.incorrect}</dd></div>
-          <div><dt className="text-gray-400">Última avaliação</dt><dd className="mt-1 break-words text-gray-200">{formatDate(card.lastReviewDate)}</dd></div>
+          <div><dt className="text-gray-400">Última avaliação</dt><dd className="mt-1 break-words text-gray-200">{formatDate(metricsLastReview(card))}</dd></div>
           <div><dt className="text-gray-400">Próxima revisão</dt><dd className="mt-1 break-words text-gray-200">{card.reviewCancelled ? "Cancelada" : !hasStudyHistory(card) ? "Não agendada" : formatDate(card.nextReviewDate)}</dd></div>
         </dl>
         {recall != null && (
