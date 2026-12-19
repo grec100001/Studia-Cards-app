@@ -171,7 +171,7 @@ async function iniciarConta({app, snapshot, apply, describe, home, selectAccount
     if(!db){note.textContent='Conta indisponível. Você pode continuar estudando localmente.';return;}
     const session=checkedResult(await db.auth.getSession()).session;
     if(!session){
-      note.textContent='Os cartões criados sem login ficam separados e podem ser sincronizados com sua conta após o login.';
+      note.textContent='Faça login para sincronizar seus cartões em todos os seus dispositivos.';
       panel.prepend(button('Entrar com Google',async()=>{
         if(hasUnsaved()) {note.textContent='Exporte o progresso não salvo antes de entrar.';return;}
         const redirectTo=new URL(home,location.origin);
