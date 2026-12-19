@@ -5,6 +5,7 @@ import PromptGuide from "../components/PromptGuide";
 import { useCards } from "../hooks/useCards";
 import { assertFileSize, assertImageFiles, assertTextSize, IMPORT_LIMITS } from "../utils/importLimits";
 import { parseCardCsv } from "../utils/cardCsv";
+import { topicSourceLabel } from "../utils/afn";
 import { initCardSM2 } from "../utils/sm2";
 import {
   buildFlashcardPrompt,
@@ -262,7 +263,7 @@ export default function CreateCard({ topic }) {
       <h2 className="studia-page-title text-2xl font-bold text-white mb-4">Criar Card</h2>
       {topic && (
         <section className="mb-5 rounded-xl border border-indigo-500 p-4 break-words">
-          <p>Mapa AFN · {topic.label}</p>
+          <p>{topicSourceLabel(topic)} · {topic.label}</p>
           <p className="text-sm my-2">Os cartões salvos aqui serão vinculados a este assunto.</p>
           <a className="underline" href={"?" + new URLSearchParams({afn: topic.id, tema: topic.label, modo: "revisar"})}>
             Revisar assunto ({collectionCards.filter(c => c.afnTopic?.id === topic.id || c.afnTopic?.id?.startsWith?.(topic.id + "~")).length})
