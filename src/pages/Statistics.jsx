@@ -108,7 +108,10 @@ export default function Statistics() {
                 ...(fsrsClassified ? [{ name: "FSRS", group: fsrsRatings, count: fsrsClassified }] : []),
               ].map(({ name, group, count }) => (
                 <div key={name} className="space-y-2">
-                  {fsrsClassified > 0 && <p className="text-xs font-medium text-gray-400">{name} · {number.format(count)} avaliações</p>}
+                  {fsrsClassified > 0 && <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <strong className="text-sm font-bold text-white">{name}</strong>
+                    <span className="text-xs text-gray-400">· {number.format(count)} avaliações</span>
+                  </p>}
                   {group.map(r => (
                     <div key={r.label} className="stats-rating-row text-sm text-gray-300">
                       <span>{r.label}</span>
