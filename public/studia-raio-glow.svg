@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="light" x1="5" y1="2" x2="19" y2="22" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#dcfff7"/>
+      <stop offset=".24" stop-color="#a7f8e8"/>
+      <stop offset=".48" stop-color="#73ebd6"/>
+      <stop offset="1" stop-color="#2cbca7"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation=".85"/>
+    </filter>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" transform="translate(1.2 1.2) scale(.9)">
+    <path d="M14 2 3.5 13h7.25L9.5 22 20.5 10h-7.25L14 2Z" stroke="#42e9cd" stroke-width="3.1" opacity=".46" filter="url(#glow)"/>
+    <path d="M14 2 3.5 13h7.25L9.5 22 20.5 10h-7.25L14 2Z" stroke="#11584f" stroke-width="2.65" opacity=".85"/>
+    <path d="M14 2 3.5 13h7.25L9.5 22 20.5 10h-7.25L14 2Z" stroke="url(#light)" stroke-width="1.85"/>
+    <path d="M13.25 2.85 5.05 11.45" stroke="#f2fffc" stroke-width=".35" opacity=".62"/>
+  </g>
+</svg>

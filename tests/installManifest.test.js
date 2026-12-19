@@ -11,12 +11,12 @@ test("web app is scoped to its repository and opens without browser tabs", () =>
   }
   assert.equal(new URL(manifest.id, new URL(manifest.start_url, hostedManifest).origin).pathname, "/Studia-Cards-app/");
   assert.equal(manifest.display, "fullscreen");
-  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest\?v=raio1"/);
+  assert.match(read("index.html").toString(), /rel="manifest" href="%BASE_URL%manifest\.webmanifest\?v=raio2"/);
 });
 test("manifest ships correctly sized icons on the same host", () => {
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192","512x512"]);
   for (const icon of manifest.icons) {
-    assert.match(icon.src, /^studia-icon-raio-\d+\.png$/);
+    assert.match(icon.src, /^studia-raio-glow-\d+\.png$/);
     const png = read("public/" + icon.src);
     assert.equal(png.subarray(1,4).toString(), "PNG");
     assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), icon.sizes);
@@ -72,15 +72,20 @@ test("compact layout adapts to visible height without globally hiding overflow",
 test("lightning wordmark and app icons share the new brand without changing PWA scope", () => {
   const app = read("src/App.jsx").toString();
   const html = read("index.html").toString();
-  const header = read("public/studia-raio.svg").toString();
-  const tile = read("public/studia-icon-raio.svg").toString();
-  const shape = header.match(/<path d="([^"]+)"/)[1];
-  assert.ok(tile.includes(shape));
-  assert.match(app, /studia-raio\.svg/);
+  const icon = read("public/studia-raio-glow.svg").toString();
+  assert.match(icon, /<path d="M14 2 3.5 13/);
+  assert.match(icon, /<linearGradient/);
+  assert.match(icon, /<feGaussianBlur/);
+  assert.doesNotMatch(icon, /<rect|<image|<text/);
+  assert.match(app, /studia-raio-glow\.svg/);
   assert.match(app, /Studia <span className="studia-brand-accent">Cards/);
   assert.doesNotMatch(app, /studia-fundo|studia-mapa/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="%BASE_URL%studia-icon-raio\.svg"/);
-  assert.match(html, /rel="apple-touch-icon" href="%BASE_URL%studia-icon-raio-192\.png"/);
-  assert.doesNotMatch(html, /studia-mapa/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="%BASE_URL%studia-raio-glow\.svg"/);
+  assert.match(html, /rel="apple-touch-icon" href="%BASE_URL%studia-raio-glow-192\.png"/);
+  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="%BASE_URL%studia-raio-glow-32\.png"/);
+  const favicon = read("public/studia-raio-glow-32.png");
+  assert.equal(favicon.readUInt32BE(16), 32);
+  assert.equal(favicon.readUInt32BE(20), 32);
+  assert.doesNotMatch(html, /studia-mapa|studia-icon-raio/);
   assert.equal(manifest.id, "/Studia-Cards-app/");
 });

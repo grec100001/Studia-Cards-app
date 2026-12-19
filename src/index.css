@@ -496,9 +496,53 @@
   white-space: nowrap;
 }
 .studia-brand img { display: block; flex: 0 0 26px; width: 26px; height: 26px; }
-.studia-brand-accent { color: #55d9c7; }
-:root[data-theme="claro"] .studia-brand-accent { color: #14766c; }
-:root[data-theme="claro"] .studia-brand img { filter: brightness(.63); }
+/* The same luminous teal mark is used by the header, favicon and installed app. */
+/* Unlike the selected navigation pill, the Glass wordmark has a feathered
+   reflection with no outline or button-shaped surface. */
+:root[data-style="glass"] .studia-brand {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-style="glass"] .studia-brand::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -.38rem -.5rem;
+  background:
+    radial-gradient(ellipse at 27% 48%, rgb(71 227 200 / .21), transparent 64%),
+    radial-gradient(ellipse at 62% 23%, rgb(150 240 230 / .12), transparent 72%);
+}
+:root[data-style="glass"]:not([data-theme="claro"]) .studia-brand img {
+  filter: drop-shadow(0 0 3px rgb(77 235 204 / .45));
+}
+:root[data-style="glass"][data-theme="claro"] .studia-brand::before {
+  background: radial-gradient(ellipse at 35% 52%, rgb(33 170 145 / .12), transparent 70%);
+}
+.studia-brand > span { text-shadow: 0 0 9px rgb(119 239 220 / .24); }
+.studia-brand-accent {
+  color: #72e6d2;
+  text-shadow: 0 0 8px rgb(70 227 195 / .3);
+}
+@supports (background-clip: text) {
+  :root[data-style="glass"]:not([data-theme="claro"]) .studia-brand > span {
+    background: linear-gradient(180deg, #fff 8%, #effffb 45%, #cde5df 100%);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 5px rgb(119 239 220 / .22));
+  }
+  :root:not([data-theme="claro"]) .studia-brand-accent {
+    background: linear-gradient(135deg, #b2f6e9 5%, #57d6c3 65%, #39c0ae);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 4px rgb(70 227 195 / .25));
+  }
+}
+:root[data-theme="claro"] .studia-brand > span { text-shadow: 0 1px 5px rgb(24 124 111 / .1); }
+:root[data-theme="claro"] .studia-brand-accent { color: #14766c; text-shadow: 0 1px 5px rgb(24 124 111 / .14); }
+:root[data-theme="claro"] .studia-brand img { filter: brightness(.85); }
 :root[data-style="glass"] .studia-nav-menu { min-width: 0; }
 :root[data-style="glass"] .studia-nav-link {
   display: inline-flex;

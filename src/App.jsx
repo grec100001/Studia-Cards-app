@@ -83,7 +83,7 @@ function AppContent() {
       {/* Navbar */}
       <nav className="studia-nav border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
         <span className="studia-brand">
-          <img src={import.meta.env.BASE_URL + "studia-raio.svg"} alt="" width={26} height={26} />
+          <img src={import.meta.env.BASE_URL + "studia-raio-glow.svg"} alt="" width={26} height={26} />
           <span>Studia <span className="studia-brand-accent">Cards</span></span>
         </span>
         <div className="studia-nav-menu col-span-2 row-start-2 flex flex-wrap justify-center gap-x-3 gap-y-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-start md:gap-x-2">
