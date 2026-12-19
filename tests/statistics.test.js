@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getStudyStatistics } from "../src/utils/statistics.js";
+import { getStudyStatistics, getStatisticsPeriod } from "../src/utils/statistics.js";
 import { getDueCards, initCardSM2, calculateSM2, cancelReview } from "../src/utils/sm2.js";
 
 const now = new Date(2026, 11, 17, 12, 0, 0).getTime();
+import { dayStart } from "../src/utils/studyActivity.js";
+
 const stamp = time => new Date(time).toISOString();
 const first = { ...initCardSM2(), id: 1 };
 const studied = { ...first, id: 2, repetitions: 1, correctReviews: 2, incorrectReviews: 1,
@@ -67,4 +69,56 @@ test("filtering passes only that deck and empty filters are safe", () => {
   assert.equal(s.responses, 3);
   assert.equal(s.dueNow, 1);
   assert.equal(getStudyStatistics([], now).accuracy, null);
+});
+
+test("30 and 90 days include today and the exact local midnight boundary, while full history includes older evaluations", () => {
+  const at = offset => dayStart(now, offset).getTime();
+  const history = [
+    [at(-100), "fsrs", 1], [at(-90), "sm2", 0], [at(-89), "sm2", 4],
+    [at(-30), "fsrs", 1], [at(-29), "fsrs", 2], [now, "sm2", 3],
+    [now + 1000, "sm2", 5],
+  ];
+  const card = { ...first, reviewHistory: history, lastReviewDate: stamp(now), nextReviewDate: stamp(now + 60000),
+    correctReviews: 4, incorrectReviews: 3, ratingCounts: { 0: 1, 3: 1, 4: 1, 5: 1 }, fsrsRatingCounts: { 1: 2, 2: 1 } };
+  const recent = getStudyStatistics([card], now, "30");
+  const quarter = getStudyStatistics([card], now, "90");
+  const full = getStudyStatistics([card], now, "all");
+  assert.deepEqual([recent.responses, quarter.responses, full.responses], [2, 4, 6]);
+  assert.deepEqual([recent.correct, quarter.correct, full.correct], [2, 3, 3]);
+  assert.deepEqual([recent.accuracy, quarter.accuracy, full.accuracy], [1, .75, .5]);
+  assert.equal(recent.undatedResponses, 0);
+  assert.deepEqual(recent.ratings.map(r => r.count), [0, 0, 1, 0, 0]);
+  assert.deepEqual(recent.fsrsRatings.map(r => r.count), [0, 1, 0, 0]);
+  assert.deepEqual([recent.scheduled, quarter.scheduled, full.scheduled], [1, 1, 1]);
+  assert.equal(getStatisticsPeriod("invalid").value, "30");
+});
+
+test("undated legacy residuals are included in all periods, but dated events outside each period are not duplicated", () => {
+  const old = dayStart(now, -100).getTime();
+  const card = { ...first, lastReviewDate: stamp(now), reviewHistory: [[old,"sm2",0],[now,"fsrs",3]],
+    correctReviews: 4, incorrectReviews: 2, ratingCounts: { 0: 1, 4: 2 }, fsrsRatingCounts: { 3: 1 } };
+  for (const period of ["30", "90", "all"]) {
+    const r = getStudyStatistics([card], now, period);
+    assert.equal(r.undatedResponses, 4);
+    assert.equal(r.studiedInPeriod, 1);
+    assert.equal(r.correct, 4);
+    assert.equal(r.incorrect, period === "all" ? 2 : 1);
+    assert.equal(r.ratings[0].count, period === "all" ? 1 : 0);
+    assert.equal(r.ratings[3].count, 2);
+    assert.equal(r.fsrsRatings[2].count, 1);
+    assert.equal(r.datedResponses, period === "all" ? 2 : 1);
+  }
+});
+
+test("deck scope, period coverage, and reset metric history remain independent", () => {
+  const recent = { ...first, id:"a", deckId:"X", reviewHistory:[[now,"fsrs",3]], correctReviews:1, fsrsRatingCounts:{3:1} };
+  const historical = { ...first, id:"b", deckId:"X", reviewHistory:[[dayStart(now,-100).getTime(),"sm2",4]], correctReviews:1, ratingCounts:{4:1} };
+  const other = {...recent, id:"c", deckId:"Y"};
+  const reset = {...first, id:"d", deckId:"X", reviewHistory:[], schedulerHistory:[[now,"fsrs",3]], metricsLastReviewDate:null, correctReviews:0, incorrectReviews:0};
+  const scope = [recent, historical, other, reset].filter(card => card.deckId === "X");
+  assert.equal(getStudyStatistics(scope, now, "30").total, 3);
+  assert.equal(getStudyStatistics(scope, now, "30").studiedInPeriod, 1);
+  assert.equal(getStudyStatistics(scope, now, "all").studiedInPeriod, 2);
+  assert.equal(getStudyStatistics([reset], now, "30").accuracy, null);
+  assert.equal(getStudyStatistics([reset], now, "all").responses, 0);
 });

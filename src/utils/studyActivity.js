@@ -39,6 +39,21 @@ export function getReviewForecast(cards, now = Date.now(), days = 7) {
 }
 
 export function getActivity(cards, now = Date.now(), days = 30) {
+  // null means all recorded days. Use civil-day arithmetic so daylight saving
+  // transitions do not create duplicated or missing calendar dates.
+  if (days === null) {
+    let earliest = now;
+    for (const card of cards) {
+      for (const event of Array.isArray(card.reviewHistory) ? card.reviewHistory : []) {
+        if (validReviewEvent(event) && event[0] <= now) earliest = Math.min(earliest, event[0]);
+      }
+    }
+    const civilTime = value => {
+      const date = new Date(value);
+      return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    };
+    days = Math.round((civilTime(now) - civilTime(earliest)) / 86400000) + 1;
+  }
   const calendar = calendarDays(dayStart(now, -(days - 1)), days);
   const byDay = new Map(calendar.map(item => [item.key, item]));
   const allActive = new Set();
@@ -64,6 +79,22 @@ export function getActivity(cards, now = Date.now(), days = 30) {
   const correct = calendar.reduce((sum, item) => sum + item.correct, 0);
   const activeDays = calendar.filter(item => item.count).length;
   return { days: calendar, total, correct, accuracy: total ? correct / total : null, activeDays, streak, known };
+}
+
+// Keep long periods legible without silently truncating any date or response.
+export function groupActivityDays(days) {
+  const size = days.length <= 30 ? 1 : Math.max(7, Math.ceil(days.length / 210) * 7);
+  const groups = [];
+  for (let index = 0; index < days.length; index += size) {
+    const slice = days.slice(index, index + size);
+    groups.push({
+      key: slice[0].key, start: slice[0].date, end: slice.at(-1).date,
+      count: slice.reduce((sum, day) => sum + day.count, 0),
+      correct: slice.reduce((sum, day) => sum + day.correct, 0),
+      incorrect: slice.reduce((sum, day) => sum + day.incorrect, 0),
+    });
+  }
+  return { groups, size };
 }
 
 export function activityLevel(count) {
