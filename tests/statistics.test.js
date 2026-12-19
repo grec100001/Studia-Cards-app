@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getStudyStatistics, getStatisticsPeriod } from "../src/utils/statistics.js";
+import { getStudyStatistics, getStatisticsPeriod, getAlgorithmStudyStatistics } from "../src/utils/statistics.js";
 import { getDueCards, initCardSM2, calculateSM2, cancelReview } from "../src/utils/sm2.js";
 
 const now = new Date(2026, 11, 17, 12, 0, 0).getTime();
@@ -124,18 +124,64 @@ test("deck scope, period coverage, and reset metric history remain independent",
   assert.equal(getStudyStatistics([reset], now, "all").responses, 0);
 });
 
-test("both rating groups stay visible even if FSRS has no evaluations in the selected period", () => {
+
+test("only the active algorithm is presented, including when it has no responses", () => {
   const older = dayStart(now, -40).getTime();
   const card = { ...first, correctReviews: 2, ratingCounts: {3: 1}, fsrsRatingCounts: {3: 1},
     reviewHistory: [[older, "fsrs", 3], [now, "sm2", 3]] };
-  const recent = getStudyStatistics([card], now, "30");
-  const full = getStudyStatistics([card], now, "all");
-  assert.deepEqual([recent.sm2Classified, recent.fsrsClassified, full.fsrsClassified], [1, 0, 1]);
-  assert.equal(recent.fsrsRatings.length, 4);
-  assert.ok(recent.fsrsRatings.every(rating => rating.count === 0));
+  const recent = getAlgorithmStudyStatistics([card], now, "30", "fsrs");
+  const full = getAlgorithmStudyStatistics([card], now, "all", "fsrs");
+  const sm2 = getAlgorithmStudyStatistics([card], now, "30", "sm2");
+  assert.deepEqual([recent.responses, full.responses, sm2.responses], [0, 1, 1]);
+  assert.equal(recent.ratings.length, 4);
+  assert.equal(sm2.ratings.length, 5);
+  assert.equal(recent.accuracy, null);
+  assert.ok(recent.ratings.every(rating => rating.count === 0));
   const page = readFileSync(new URL("../src/pages/Statistics.jsx", import.meta.url), "utf8");
-  assert.match(page, /\{ name: "SM-2 adaptado", group: ratings, count: sm2Classified \}/);
-  assert.match(page, /\{ name: "FSRS", group: fsrsRatings, count: fsrsClassified \}/);
-  assert.doesNotMatch(page, /fsrsClassified\s*(?:\?|&&|>)/);
+  assert.match(page, /getAlgorithmStudyStatistics\(scopedCards, now, period.value, algorithm\)/);
   assert.match(page, /Nenhuma avaliação deste modelo no período e deck selecionados/);
+  assert.match(page, /<WeeklyRetention/);
+  assert.doesNotMatch(page, /<ActivityStatistics/);
+});
+
+test("selected-model statistics preserve classified undated counts, omit unclassified legacy data, respect reset and isolate model progress", () => {
+  const recent = dayStart(now,-1).getTime();
+  const dated = [
+    [dayStart(now,-100).getTime(), "fsrs", 1],
+    [dayStart(now,-3).getTime(), "fsrs", 2],
+    [dayStart(now,-2).getTime(), "sm2", 0],
+    [recent, "fsrs", 3],
+    [now, "fsrs", 4],
+    [now, "sm2", 2],
+  ];
+  const mixed = {...first, reviewAlgorithm:"sm2", lastReviewDate:stamp(now), nextReviewDate:stamp(now+1000),
+    reviewHistory:dated, correctReviews:6, incorrectReviews:5, ratingCounts:{0:1,2:1,4:1}, fsrsRatingCounts:{1:1,2:1,3:2,4:1}};
+  const fsrs = getAlgorithmStudyStatistics([mixed], now, "30", "fsrs");
+  const sm2 = getAlgorithmStudyStatistics([mixed], now, "30", "sm2");
+  assert.deepEqual([fsrs.correct, fsrs.incorrect, fsrs.datedResponses, fsrs.undatedResponses], [4,0,3,1]);
+  assert.deepEqual([sm2.correct, sm2.incorrect, sm2.datedResponses, sm2.undatedResponses], [1,2,2,1]);
+  assert.equal(fsrs.unclassifiedResponses, 3);
+  assert.equal(fsrs.accuracy, 1);
+  assert.equal(sm2.accuracy, 1/3);
+  assert.equal(fsrs.established, 1);
+  assert.equal(sm2.learning, 1);
+  assert.equal(fsrs.scheduled, 0);
+  assert.equal(sm2.scheduled, 1);
+  assert.equal(fsrs.unscheduled, 0);
+  assert.equal(getAlgorithmStudyStatistics([mixed], now, "all", "fsrs").incorrect, 1);
+  const reset = {...mixed, correctReviews:0, incorrectReviews:0, ratingCounts:{},fsrsRatingCounts:{},reviewHistory:[],schedulerHistory:dated,metricsLastReviewDate:null};
+  const clean = getAlgorithmStudyStatistics([reset], now, "30", "sm2");
+  assert.equal(clean.responses, 0);
+  assert.equal(clean.newCount, 1);
+  assert.equal(clean.scheduled, 1);
+});
+
+test("scope counts distinct cards and distinguishes absent chronology from consolidation", () => {
+  const old = {...first,id:"old",ratingCounts:{4:4},correctReviews:4};
+  const wrongModel = {...first,id:"other",reviewHistory:[[now,"fsrs",3]],fsrsRatingCounts:{3:1},correctReviews:1};
+  const cancelledCard = {...old,id:"cancel",reviewCancelled:true,nextReviewDate:null};
+  const s = getAlgorithmStudyStatistics([old,wrongModel,cancelledCard],now,"30","sm2");
+  assert.equal(s.total,3);assert.equal(s.studiedInPeriod,2);assert.equal(s.newCount,1);
+  assert.equal(s.learning,2);assert.equal(s.established,0);assert.equal(s.responses,8);
+  assert.ok(s.unscheduled>=1);
 });

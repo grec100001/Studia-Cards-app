@@ -603,3 +603,14 @@
   top: min(6rem, 15dvh);
   max-height: calc(100dvh - min(6rem, 15dvh) - 12px);
 }
+
+/* Weekly observed retention: consistent color thresholds for both themes and
+   text values inside every cell so color is never the only signal. */
+.stats-retention-table { border-spacing: .2rem .2rem; min-width: max-content; }
+.stats-retention-deck { position: sticky; inset-inline-start: 0; z-index: 1; min-width: 9.5rem; max-width: 15rem; overflow-wrap: anywhere; background: rgb(var(--gray-900, 17 24 39)); }
+.stats-retention-key { display: inline-block; width: .75rem; height: .75rem; border-radius: .2rem; }
+.stats-retention-cell { display: flex; align-items: center; justify-content: center; min-height: 2rem; padding: .25rem; border-radius: .35rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-retention-cell[data-tone="low"], .stats-retention-key[data-tone="low"] { background: linear-gradient(120deg,#7e303d,#a74450); color: #fff; }
+.stats-retention-cell[data-tone="near"], .stats-retention-key[data-tone="near"] { background: linear-gradient(120deg,#75511c,#89631d); color: #fff; }
+.stats-retention-cell[data-tone="good"], .stats-retention-key[data-tone="good"] { background: linear-gradient(120deg,#15594f,#237e6e); color: #fff; }
+.stats-retention-cell[data-tone="empty"], .stats-retention-key[data-tone="empty"] { background: rgb(var(--gray-800, 31 41 55)); color: rgb(var(--gray-400, 156 163 175)); }
