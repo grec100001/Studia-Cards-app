@@ -129,10 +129,6 @@
 #cards-account[aria-expanded]::after{content:" ▾"}
 #cards-account[hidden],#cards-menu[hidden],#cards-sync[hidden]{display:none}
 @media (max-width: 500px) {
-  nav:has(#cards-account) { grid-template-columns: 1fr; }
-  .studia-nav > .studia-brand { grid-row: 1; grid-column: 1; justify-self: center; }
-  nav:has(#cards-account) > div:last-child { grid-row: 2; grid-column: 1; justify-self: end; }
-  nav:has(#cards-account) > div:nth-child(2) { grid-row: 3; grid-column: 1; }
   #cards-options > div { max-width: calc(100vw - 2rem); right: 0; }
 }
 
@@ -698,3 +694,66 @@
 @media (prefers-reduced-motion: reduce) { .card-inner { transition: none; } }
 
 :root { scroll-padding-bottom: calc(1rem + var(--keyboard-inset, 0px)); }
+
+
+/* Header alignment uses explicit regions instead of incidental grid children.
+   Keep the account, options and bell centered within equal-height controls. */
+.studia-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand menu actions";
+  align-items: center;
+  gap: .625rem 1rem;
+  padding-block: .625rem .375rem;
+}
+.studia-nav > .studia-brand { grid-area: brand; }
+.studia-nav > .studia-nav-menu { grid-area: menu; min-width: 0; justify-content: flex-start; align-items: center; }
+.studia-nav-actions {
+  grid-area: actions;
+  justify-self: end;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: .75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.studia-collection-options { min-width: 0; }
+.studia-collection-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .75rem;
+}
+.studia-nav-actions > div:first-child > button,
+.studia-collection-buttons #cards-account:not([hidden]),
+.studia-collection-buttons #cards-options > summary {
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  line-height: 20px;
+  padding-block: 8px;
+}
+.studia-nav-actions > div:first-child > button { display: flex; align-items: center; justify-content: center; }
+.studia-collection-buttons #cards-options > summary { white-space: nowrap; }
+@media (max-width: 1279px) {
+  .studia-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "menu menu";
+  }
+  .studia-nav > .studia-nav-menu { justify-content: center; padding-inline-start: 0; }
+  :root[data-style="glass"] .studia-nav > .studia-nav-menu { padding-inline-start: 0; }
+  :root[data-style="glass"] .studia-nav > .studia-nav-menu::before { content: none; }
+}
+@media (max-width: 500px) {
+  .studia-nav {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "brand" "actions" "menu";
+  }
+  .studia-nav > .studia-brand { justify-self: center; }
+  .studia-nav-actions, .studia-collection-buttons { gap: .625rem; }
+}
+@media (max-width: 350px) {
+  .studia-nav-actions, .studia-collection-buttons { gap: .375rem; }
+}

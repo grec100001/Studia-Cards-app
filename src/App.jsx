@@ -84,12 +84,12 @@ function AppContent() {
   return (
     <div className={`app-shell flex flex-col ${immersive ? "study-immersive" : ""}`}>
       {/* Navbar */}
-      <nav className="studia-nav border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
+      <nav className="studia-nav border-b border-gray-800 px-4 md:px-6">
         <span className="studia-brand">
           <img src={import.meta.env.BASE_URL + "studia-raio-glow.svg"} alt="" width={26} height={26} />
           <span>Studia <span className="studia-brand-accent">Cards</span></span>
         </span>
-        <div className="studia-nav-menu col-span-2 row-start-2 flex flex-wrap justify-center gap-x-3 gap-y-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-start md:gap-x-2">
+        <div className="studia-nav-menu flex flex-wrap justify-center gap-x-3 gap-y-2">
           <NavLink to="/">Início</NavLink>
           <NavLink to="/decks">Meus Decks</NavLink>
           <NavLink to="/study">Estudar</NavLink>
@@ -97,7 +97,7 @@ function AppContent() {
           <NavLink to="/stats">Estatísticas</NavLink>
           <NavLink to="/review">Revisão</NavLink>
         </div>
-        <div className="col-start-2 row-start-1 md:col-start-3 flex items-start justify-end gap-2"><ReviewNotifications key={accountScope || "guest"} /><CollectionOptions /></div>
+        <div className="studia-nav-actions"><ReviewNotifications key={accountScope || "guest"} /><CollectionOptions /></div>
       </nav>
 
       {/* Conteúdo */}
