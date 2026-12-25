@@ -80,8 +80,8 @@ export default function CollectionOptions() {
   }
 
   return (
-    <div className="relative col-start-2 row-start-1 justify-self-end md:col-start-3">
-      <div className="flex flex-wrap justify-end items-center gap-2">
+    <div className="relative studia-collection-options">
+      <div className="studia-collection-buttons">
         <div className="relative">
           <button id="cards-account" type="button" hidden aria-haspopup="dialog" className="max-w-[30vw] truncate rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-on-accent md:max-w-[160px]">Login</button>
           <div id="cards-menu" hidden className="absolute right-0 top-full z-30 mt-1 min-w-full rounded-xl border border-gray-700 bg-gray-950 p-1 shadow-xl">
