@@ -1,3 +1,4 @@
+import { deckDisplayName } from "../utils/deckFolders";
 import { useState } from "react";
 import { useCards } from "../hooks/useCards";
 import { createAnkiExport, createCsvExport } from "../utils/collectionBackup";
@@ -11,7 +12,7 @@ const formats = {
 const selectClass = "block w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none";
 
 export default function DeckExportDialog({ dialogRef, activeDeckId }) {
-  const { cards, decks } = useCards();
+  const { cards, decks, folders } = useCards();
   const [kind, setKind] = useState("deck");
   const [chosenDeckId, setChosenDeckId] = useState(undefined);
   const [cardId, setCardId] = useState("");
@@ -80,7 +81,7 @@ export default function DeckExportDialog({ dialogRef, activeDeckId }) {
             className={selectClass}
           >
             <option value="">{kind === "deck" ? "Selecione um deck" : "Todos os decks"}</option>
-            {decks.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {decks.map(deck => <option key={deck.id} value={deck.id}>{deckDisplayName(deck, folders)}</option>)}
           </select>
         </label>
         {kind === "card" && (

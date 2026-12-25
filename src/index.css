@@ -685,3 +685,16 @@
   -webkit-text-stroke: .15px currentColor;
   text-shadow: 0 0 3px color-mix(in srgb, var(--studia-accent) 45%, transparent);
 }
+
+/* Study focus: only the current card, deck picker and a clear exit remain. */
+.study-immersive .studia-nav, .study-immersive > footer { display: none; }
+.app-shell { padding-bottom: var(--keyboard-inset, 0px); }
+.auto-textarea { overflow-y: auto; overflow-wrap: anywhere; max-width: 100%; }
+:where(input,textarea,[contenteditable]) { scroll-margin-block: 1rem; }
+.card-inner { display: grid; height: auto; }
+.card-face { position: relative; grid-area: 1 / 1; height: auto; min-height: 100%; }
+.card-face p { max-width: 100%; }
+.card-face[aria-hidden="true"] { position: absolute; inset: 0; height: 100%; overflow: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .card-inner { transition: none; } }
+
+:root { scroll-padding-bottom: calc(1rem + var(--keyboard-inset, 0px)); }

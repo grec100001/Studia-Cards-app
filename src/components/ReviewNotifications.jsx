@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCards } from "../hooks/useCards";
 import { getDueCards } from "../utils/sm2";
+import { isReviewAlertSnoozed, SNOOZE_MS } from "../utils/reviewAlertSettings";
 import { notificationPanelPosition } from "../utils/notificationLayout";
 
 const key = "studia-review-alerts";
@@ -22,6 +23,8 @@ export default function ReviewNotifications() {
   const pendingSound = useRef(false);
   const seen = useRef(new Set());
   const audio = useRef(null);
+  const snoozed = isReviewAlertSnoozed(settings, now);
+  const wasSnoozed = useRef(snoozed);
   const due = getDueCards(cards, now);
   const signature = JSON.stringify(due.map(c => JSON.stringify([c.id, c.nextReviewDate ?? null])).sort());
   useEffect(() => {
@@ -86,6 +89,7 @@ export default function ReviewNotifications() {
   }, [open, signature]);
   function beep() {
     const ctx = audio.current;
+    if (!settings.enabled || isReviewAlertSnoozed(settings)) { pendingSound.current = false; return; }
     if (!ctx || ctx.state !== "running") { pendingSound.current = true; return; }
     pendingSound.current = false;
     // Two gentle chimes, approximately 1.5 seconds in total.
@@ -117,27 +121,29 @@ export default function ReviewNotifications() {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
-  }, [settings.sound]);
+  }, [settings.sound, settings.enabled, snoozed]);
   useEffect(() => {
     const ids = JSON.parse(signature);
     const fresh = ids.some(id => !seen.current.has(id));
+    const resumed = wasSnoozed.current && !snoozed;
+    wasSnoozed.current = snoozed;
     seen.current = new Set(ids);
-    if (!ids.length) { setNotice(false); pendingSound.current = false; }
-    else if (fresh && settings.enabled) {
+    if (!ids.length || snoozed || !settings.enabled) { setNotice(false); pendingSound.current = false; }
+    else if ((fresh || resumed) && settings.enabled) {
       setNotice(true);
       if (settings.sound) beep();
     }
-  }, [signature, settings.enabled, settings.sound]);
+  }, [signature, settings.enabled, settings.sound, snoozed]);
   async function change(field, value) {
     const next = { ...settings, [field]: value };
     setSettings(next);
     try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
     if (field === "enabled") {
-      setNotice(value && due.length > 0);
+      setNotice(value && due.length > 0 && !snoozed);
       if (!value) pendingSound.current = false;
     }
     if (field === "sound" && !value) pendingSound.current = false;
-    if (field === "sound" && value) {
+    if (field === "sound" && value && settings.enabled && !snoozed) {
       try {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
@@ -145,6 +151,16 @@ export default function ReviewNotifications() {
         await audio.current.resume(); beep();
       } catch {}
     }
+  }
+  useEffect(() => {
+    function sync(event) { if (event.key === key) setSettings(load()); }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function suspend() {
+    setNotice(false);
+    pendingSound.current = false;
+    change("snoozedUntil", Date.now() + SNOOZE_MS);
   }
   const groups = decks.map(d => ({...d, count: due.filter(c => c.deckId === d.id).length})).filter(d => d.count);
   const reviewLink = <Link to="/review" onClick={() => { setOpen(false); setNotice(false); }} className="block rounded-lg bg-indigo-600 px-3 py-2 text-center text-sm text-on-accent">Revisar agora</Link>;
@@ -163,8 +179,13 @@ export default function ReviewNotifications() {
         <div className="my-3">{reviewLink}</div>
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.enabled} onChange={e => change("enabled", e.target.checked)} /> Avisos na aplicação</label>
         <label className="flex gap-2 my-2"><input type="checkbox" checked={settings.sound} onChange={e => change("sound", e.target.checked)} /> Aviso sonoro</label>
+        {snoozed ? <div className="mt-3 border-t border-gray-700 pt-3">
+          <p className="text-xs text-gray-300">Avisos suspensos até {new Date(settings.snoozedUntil).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.</p>
+          <button type="button" className="mt-2 w-full rounded-lg border border-gray-700 px-3 py-2 text-sm" onClick={() => change("snoozedUntil", 0)}>Retomar notificações</button>
+        </div> : <button type="button" disabled={!settings.enabled} onClick={suspend}
+          className="mt-2 w-full rounded-lg border border-gray-700 px-3 py-2 text-sm disabled:opacity-40">Suspender por 30 minutos</button>}
       </section>}
-      {notice && !open && <section role="status" className="studia-notice-toast fixed right-4 top-24 z-[100] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
+      {notice && !open && !snoozed && settings.enabled && <section role="status" className="studia-notice-toast fixed right-4 top-24 z-[100] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-700 bg-gray-950 p-4 shadow-xl text-white">
         <div className="flex justify-between"><strong>Hora de revisar!</strong><button onClick={() => { setNotice(false); }} aria-label="Dispensar aviso">✕</button></div>
         <p className="my-2 text-sm">{due.length} cartão(ões) pendente(s) em seus baralhos.</p>
         {reviewLink}

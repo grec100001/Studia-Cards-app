@@ -13,7 +13,7 @@ import SchedulerOptions from "./SchedulerOptions";
 const actionClass = "w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-gray-800 focus-visible:bg-gray-800 disabled:opacity-40";
 
 export default function CollectionOptions() {
-  const { cards, decks, importCollection, storageError, schedulerSettings } = useCards();
+  const { cards, decks, folders, importCollection, storageError, schedulerSettings } = useCards();
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const fileInput = useRef(null);
@@ -54,7 +54,7 @@ export default function CollectionOptions() {
 
   function exportBackup() {
     setError("");
-    downloadFile(createCollectionBackup({ cards, decks, schedulerSettings }), "application/json", "studia-cards-backup.json");
+    downloadFile(createCollectionBackup({ cards, decks, folders, schedulerSettings }), "application/json", "studia-cards-backup.json");
     setMessage("Download solicitado. Confira a pasta Downloads do navegador.");
   }
 
@@ -68,10 +68,10 @@ export default function CollectionOptions() {
     setMessage("");
     try {
       assertFileSize(file, IMPORT_LIMITS.backup);
-      const { cards: addedCards, decks: addedDecks } = importCollection(readCollectionBackup(await file.text()));
-      setMessage(addedCards || addedDecks
-        ? `Importados: ${addedCards} card(s) e ${addedDecks} baralho(s).`
-        : "A cópia de segurança não tem cards ou baralhos novos.");
+      const { cards: addedCards, decks: addedDecks, folders: addedFolders } = importCollection(readCollectionBackup(await file.text()));
+      setMessage(addedCards || addedDecks || addedFolders
+        ? `Importados: ${addedCards} card(s) ${addedDecks} baralho(s) e ${addedFolders} pasta(s).`
+        : "A cópia de segurança não tem novos cards, baralhos ou pastas.");
     } catch (err) {
       setError(err instanceof SyntaxError ? "Selecione uma cópia de segurança válida do Studia Cards (.json)." : err.message);
     } finally {

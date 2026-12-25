@@ -112,3 +112,14 @@ test("prompt actions and their original upload tooltips follow observations and 
   assert.match(source, /Entre na sua conta no \{name\}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa\./);
   assert.match(source, /lg:items-stretch/);
 });
+
+test("research mode requires verifiable sources and explicitly forbids invented references", () => {
+  for (const { id } of PROMPT_SCRIPTS) {
+    const prompt = build(id, { sourceMode: "research" });
+    assert.match(prompt, /fontes confiáveis e verificáveis/);
+    assert.match(prompt, /Se não puder pesquisar ou confirmar as fontes/);
+    assert.match(prompt, /URL verificável/);
+    assert.match(prompt, /não invente endereços ou referências/);
+    assert.doesNotMatch(prompt, /Use exclusivamente o material fornecido pelo usuário/);
+  }
+});

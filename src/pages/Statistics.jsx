@@ -1,3 +1,4 @@
+import { deckDisplayName } from "../utils/deckFolders";
 import { useMemo } from "react";
 import WeeklyRetention from "../components/WeeklyRetention";
 import { schedulerSettings as normalizeSchedulerSettings } from "../utils/schedulerData";
@@ -15,7 +16,7 @@ const percent = new Intl.NumberFormat("pt-BR", { style: "percent" });
 const accuracyPercent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 
 export default function Statistics() {
-  const { cards, decks, schedulerSettings } = useCards();
+  const { cards, decks, folders, schedulerSettings } = useCards();
   const activeSettings = normalizeSchedulerSettings(schedulerSettings);
   const algorithm = activeSettings.algorithm;
   const modelName = algorithm === "fsrs" ? "FSRS" : "SM-2 adaptado";
@@ -87,7 +88,7 @@ export default function Statistics() {
               className="w-full min-w-0 rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-sm text-white focus:border-indigo-400 focus:outline-none"
             >
               <option value="">Todos os decks ({number.format(cards.length)})</option>
-              {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name} ({number.format(cards.filter(card => card.deckId === deck.id).length)})</option>)}
+              {decks.map((deck) => <option key={deck.id} value={deck.id}>{deckDisplayName(deck, folders)} ({number.format(cards.filter(card => card.deckId === deck.id).length)})</option>)}
             </select>
           </label>
         </div>

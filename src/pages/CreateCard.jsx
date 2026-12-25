@@ -1,4 +1,6 @@
+import { deckDisplayName } from "../utils/deckFolders";
 import { useRef, useState } from "react";
+import AutoTextarea from "../components/AutoTextarea";
 import OccludedImage from "../components/OccludedImage";
 import DailyNotice from "../components/DailyNotice";
 import PromptGuide from "../components/PromptGuide";
@@ -19,7 +21,7 @@ import {
 } from "../utils/flashcardPrompt";
 
 export default function CreateCard({ topic }) {
-  const { cards: collectionCards, decks, addCards, createDeck, importCollection } = useCards();
+  const { cards: collectionCards, decks, folders, addCards, createDeck, importCollection } = useCards();
   const [selectedDeckId, setSelectedDeckId] = useState(() => decks[0]?.id || "geral");
   const [isCreatingDeck, setIsCreatingDeck] = useState(false);
   const [newDeckName, setNewDeckName] = useState("");
@@ -27,6 +29,7 @@ export default function CreateCard({ topic }) {
   const [back, setBack] = useState("");
   const [observation, setObservation] = useState(topic?.label || "");
   const [cardCount, setCardCount] = useState("5");
+  const [sourceMode, setSourceMode] = useState("material");
   const [difficulty, setDifficulty] = useState("medio");
   const [promptScript, setPromptScript] = useState("padrao");
   const [customPrompt, setCustomPrompt] = useState(() => getStoredCustomPrompt());
@@ -198,7 +201,10 @@ export default function CreateCard({ topic }) {
     if (valid.length === 0) return;
 
     const defaultDeck = decks.find((deck) => deck.id === selectedDeckId) ?? decks[0];
-    const decksByName = new Map(decks.map((deck) => [deck.name, deck]));
+    // Prefer the explicitly selected deck, then an unambiguous name; do not
+    // accidentally import into a same-named deck in another folder.
+    const decksByName = new Map(decks.filter(deck => !deck.folderId || deck.folderId === defaultDeck.folderId).map(deck => [deck.name, deck]));
+    decksByName.set(defaultDeck.name, defaultDeck);
     const importedDecks = new Map();
     const cards = valid.map((card) => {
       let deck = defaultDeck;
@@ -252,6 +258,7 @@ export default function CreateCard({ topic }) {
 
   const preparedPrompt = buildFlashcardPrompt({
     count: cardCount,
+    sourceMode,
     difficulty,
     promptScript,
     customPrompt,
@@ -384,7 +391,7 @@ export default function CreateCard({ topic }) {
           >
             {decks.map((deck) => (
               <option key={deck.id} value={deck.id}>
-                {deck.name}
+                {deckDisplayName(deck, folders)}
               </option>
             ))}
           </select>
@@ -419,8 +426,8 @@ export default function CreateCard({ topic }) {
       {mode === "manual" ? (
         <div className="flex flex-col gap-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Frente (pergunta)</label>
-            <textarea
+            <label className="block text-sm font-semibold text-indigo-300 mb-1">Frente (pergunta)</label>
+            <AutoTextarea
               value={front}
               onChange={(e) => setFront(e.target.value)}
               rows={3}
@@ -429,8 +436,8 @@ export default function CreateCard({ topic }) {
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Verso (resposta)</label>
-            <textarea
+            <label className="block text-sm font-semibold text-emerald-300 mb-1">Verso (resposta)</label>
+            <AutoTextarea
               value={back}
               onChange={(e) => setBack(e.target.value)}
               rows={3}
@@ -488,13 +495,13 @@ export default function CreateCard({ topic }) {
                         setPromptExample(script);
                         promptExampleRef.current?.showModal();
                       }}
-                      className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
+                      className={`absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
                         promptScript === script.id
                           ? "border-current text-on-accent hover:opacity-80"
                           : "border-gray-700 bg-gray-900 text-gray-300 hover:text-white hover:border-indigo-400"
                       }`}
                     >
-                      ?
+                      <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-current">i</span>
                     </button>
                   </div>
                 ))}
@@ -503,7 +510,7 @@ export default function CreateCard({ topic }) {
                 {PROMPT_SCRIPTS.find((s) => s.id === promptScript)?.description}
               </p>
               {promptScript === "custom" && (
-                <textarea
+                <AutoTextarea
                   aria-label="Instruções do prompt personalizado"
                   rows={3}
                   value={customPrompt}
@@ -530,6 +537,12 @@ export default function CreateCard({ topic }) {
                       {opt.label}
                     </option>
                   ))}
+                </select>
+                <select value={sourceMode} onChange={e => setSourceMode(e.target.value)}
+                  aria-label="Fonte do conteúdo" title="Fonte do conteúdo"
+                  className="min-w-0 bg-gray-900 border border-gray-700 rounded-lg px-2 py-2 text-sm text-gray-200 focus:outline-none focus:border-indigo-500">
+                  <option value="material">Anexar material</option>
+                  <option value="research">Pesquisar</option>
                 </select>
                 <div
                   role="group"
@@ -578,12 +591,12 @@ export default function CreateCard({ topic }) {
                 <label htmlFor="prompt-observation" className="mb-1 block text-sm text-gray-400">
                   Observações (opcional)
                 </label>
-                <textarea
+                <AutoTextarea
                   id="prompt-observation"
                   value={observation}
                   onChange={(event) => setObservation(event.target.value)}
                   rows={4}
-                  placeholder="Informe um tema, cole suas anotações ou indique o foco. Ex.: ênfase temática em prazos, exceções legais e diferenças entre conceitos."
+                  placeholder={sourceMode === "research" ? "Informe o assunto da pesquisa e a ênfase desejada. Ex.: prazos, conceitos, exceções." : "Informe um tema, cole suas anotações ou indique o foco. Ex.: ênfase temática em prazos, exceções legais e diferenças entre conceitos."}
                   className="block w-full min-w-0 resize-y bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm leading-5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
                 />
               </div>
@@ -615,13 +628,13 @@ export default function CreateCard({ topic }) {
                         role="tooltip"
                         className="pointer-events-none absolute left-0 top-full z-10 mt-1 w-max max-w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                       >
-                        Entre na sua conta no {name}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa.
+                        {sourceMode === "material" ? <>Entre na sua conta no {name}, se necessário, e anexe os PDFs, imagens ou capturas de tela à conversa.</> : <>Entre na sua conta no {name}, se necessário, e informe o assunto a pesquisar.</>}
                       </span>
                     </div>
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-gray-300">
-                  Copie e cole o prompt na IA escolhida e anexe o material de referência. Para maior precisão, a IA deve seguir o prompt e utilizar exclusivamente o material fornecido, sem recorrer a outras fontes. Confira os cards antes de importar.
+                  {sourceMode === "material" ? <> <strong className="text-indigo-300">Copie e cole o prompt na IA escolhida e anexe o material de referência.</strong> Para maior precisão, a IA deve seguir o prompt e utilizar exclusivamente o material fornecido, sem recorrer a outras fontes.</> : <><strong className="text-indigo-300">Copie e cole o prompt na IA escolhida e informe o assunto.</strong> A IA deverá pesquisar em fontes confiáveis, indicar as referências e não inventar informações.</>} <strong className="text-white">Confira os cards antes de importar.</strong>
                 </p>
               </div>
             </div>
@@ -632,18 +645,8 @@ export default function CreateCard({ topic }) {
             <label htmlFor="prepared-prompt" className="mb-2 block text-sm text-gray-400">
               Prompt
             </label>
-            <div className="relative text-sm leading-5">
-              <div aria-hidden="true" className="invisible min-h-60 whitespace-pre-wrap break-words border px-4 py-3">
-                {preparedPrompt}
-              </div>
-              <textarea
-                id="prepared-prompt"
-                ref={promptInputRef}
-                readOnly
-                value={preparedPrompt}
-                className="absolute inset-0 h-full w-full resize-none overflow-hidden break-words rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
+            <AutoTextarea id="prepared-prompt" ref={promptInputRef} readOnly value={preparedPrompt} rows={10}
+              className="w-full resize-none rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm leading-5 text-gray-200 focus:border-indigo-500 focus:outline-none" />
           </div>
         </div>
       ) : (
@@ -723,7 +726,7 @@ export default function CreateCard({ topic }) {
             <label htmlFor="card-json" className="block text-sm font-medium text-white">
               Ou cole o JSON dos cards
             </label>
-            <textarea id="card-json" value={importText} rows={4}
+            <AutoTextarea id="card-json" value={importText} rows={4}
               disabled={readingFile}
               onChange={(event) => {
                 setImportText(event.target.value);
@@ -776,14 +779,16 @@ export default function CreateCard({ topic }) {
                     {card.imageDataUrl && (
                       <OccludedImage src={card.imageDataUrl} occlusion={card.occlusion} />
                     )}
-                    <textarea
+                    <label className="block text-xs font-semibold text-indigo-300" htmlFor={`draft-front-${card.tempId}`}>Frente</label>
+                    <AutoTextarea id={`draft-front-${card.tempId}`}
                       rows={2}
                       value={card.front}
                       onChange={(e) => handleUpdateDraft(card.tempId, "front", e.target.value)}
                       className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
                       placeholder="Frente"
                     />
-                    <textarea
+                    <label className="block text-xs font-semibold text-emerald-300" htmlFor={`draft-back-${card.tempId}`}>Verso</label>
+                    <AutoTextarea id={`draft-back-${card.tempId}`}
                       rows={2}
                       value={card.back}
                       onChange={(e) => handleUpdateDraft(card.tempId, "back", e.target.value)}
