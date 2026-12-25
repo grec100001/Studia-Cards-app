@@ -18,10 +18,19 @@ export function readCollectionBackup(text) {
     throw new Error("A cópia de segurança contém configurações de revisão inválidas.");
   }
 
+  const folderIds = new Set();
+  if (backup.folders != null && !Array.isArray(backup.folders)) throw new Error("A cópia de segurança contém pastas inválidas.");
+  for (const folder of backup.folders ?? []) {
+    if (typeof folder?.id !== "string" || !folder.id || typeof folder.name !== "string" ||
+        !folder.name.trim() || folderIds.has(folder.id) || ["all", "root"].includes(folder.id)) {
+      throw new Error("A cópia de segurança contém pastas inválidas.");
+    }
+    folderIds.add(folder.id);
+  }
   const deckIds = new Set();
   for (const deck of backup.decks) {
     if (typeof deck?.id !== "string" || !deck.id || typeof deck.name !== "string" ||
-        !deck.name.trim() || deckIds.has(deck.id)) {
+        !deck.name.trim() || deckIds.has(deck.id) || (deck.folderId != null && !folderIds.has(deck.folderId))) {
       throw new Error("A cópia de segurança contém baralhos inválidos.");
     }
     deckIds.add(deck.id);
@@ -59,6 +68,7 @@ export function readCollectionBackup(text) {
   }
 
   return { decks: backup.decks, cards: backup.cards,
+    ...(backup.folders && { folders: backup.folders }),
     ...(backup.schedulerSettings && { schedulerSettings: backup.schedulerSettings }) };
 }
 
@@ -79,7 +89,15 @@ function mergeById(existing, incoming, matches) {
 }
 
 export function mergeCollections(current, backup) {
-  const decks = mergeById(current.decks, backup.decks, (a, b) =>
+  const folders = mergeById(current.folders ?? [], backup.folders ?? [], (a, b) =>
+    a.name === b.name || (a.createdAt === b.createdAt && a.createdAt > 0)
+  );
+  const incomingDecks = backup.decks.map(deck => {
+    const { folderId, ...rest } = deck;
+    const mapped = folders.ids.get(folderId);
+    return mapped ? { ...rest, folderId: mapped } : rest;
+  });
+  const decks = mergeById(current.decks, incomingDecks, (a, b) =>
     a.name === b.name || (a.createdAt === b.createdAt && a.createdAt > 0)
   );
   const incomingCards = backup.cards.map((card) => ({ ...card, deckId: decks.ids.get(card.deckId) }));
@@ -89,7 +107,12 @@ export function mergeCollections(current, backup) {
     JSON.stringify(a.occlusion) === JSON.stringify(b.occlusion)
   );
   const settings = current.schedulerSettings ?? (!current.cards.length ? backup.schedulerSettings : undefined);
-  return { ...current, decks: decks.items, cards: cards.items,
+  // Preserve existing folder assignments; restore an imported assignment only
+  // when the matched local deck has not been organized yet.
+  const assigned = new Map(incomingDecks.filter(deck => deck.folderId).map(deck => [decks.ids.get(deck.id), deck.folderId]));
+  const mergedDecks = decks.items.map(deck => !deck.folderId && assigned.has(deck.id) ? { ...deck, folderId: assigned.get(deck.id) } : deck);
+  return { ...current, decks: mergedDecks, cards: cards.items,
+    ...((current.folders || backup.folders) && { folders: folders.items }),
     ...(settings && { schedulerSettings: settings }) };
 }
 

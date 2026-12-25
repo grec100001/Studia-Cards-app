@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useKeyboardViewport } from "./hooks/useKeyboardViewport";
 import { useVisualStyle } from "./hooks/useVisualStyle";
 import ReviewNotifications from "./components/ReviewNotifications";
 import CollectionOptions from "./components/CollectionOptions";
@@ -61,7 +62,9 @@ export default function App() {
 }
 
 function AppContent() {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const immersive = pathname.replace(/\/+$/, "") === "/study";
+  useKeyboardViewport();
   const topic = readTopic(search);
   const review = new URLSearchParams(search).get("modo") === "revisar";
   const landing = !topic ? <Home /> : review
@@ -79,7 +82,7 @@ function AppContent() {
     };
   }, []);
   return (
-    <div className="app-shell flex flex-col">
+    <div className={`app-shell flex flex-col ${immersive ? "study-immersive" : ""}`}>
       {/* Navbar */}
       <nav className="studia-nav border-b border-gray-800 px-4 py-1.5 grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[auto_1fr_auto] md:gap-3 md:px-6">
         <span className="studia-brand">

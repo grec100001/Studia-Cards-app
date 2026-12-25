@@ -1,3 +1,4 @@
+import { setDeckFolder, removeDeckFolder } from "../utils/deckFolders";
 import { resetCollectionProgress } from "../utils/resetProgress";
 import { schedulerSettings, isSchedulerSettings } from "../utils/schedulerData";
 import { createClient } from "@supabase/supabase-js";
@@ -28,7 +29,7 @@ export function CardsProvider({ children }) {
   const [storageError, setStorageError] = useState(() => unsavedCollections.has(activeAccount));
   const [accountScope, setAccountScope] = useState(() => activeAccount);
   const current = useRef(collection);
-  const { cards, decks } = collection;
+  const { cards, decks, folders = [] } = collection;
 
   // Keep tabs in the same account up to date; ignore other accounts.
   useEffect(() => {
@@ -95,8 +96,10 @@ export function CardsProvider({ children }) {
   function importCollection(backup) {
     const data = current.current;
     const next = mergeCollections(data, backup);
-    const added = { cards: next.cards.length - data.cards.length, decks: next.decks.length - data.decks.length };
-    if (added.cards || added.decks) saveCollection(next, true);
+    const added = { cards: next.cards.length - data.cards.length, decks: next.decks.length - data.decks.length,
+      folders: (next.folders ?? []).length - (data.folders ?? []).length };
+    if (added.cards || added.decks || added.folders || next.decks.some(deck =>
+      deck.folderId !== data.decks.find(old => old.id === deck.id)?.folderId)) saveCollection(next, true);
     return added;
   }
 
@@ -124,13 +127,35 @@ export function CardsProvider({ children }) {
     );
   }
 
-  function createDeck(name) {
+  function createFolder(name) {
+    const trimmed = name.trim();
+    if (!trimmed) return null;
+    const folder = { id: "folder-" + crypto.randomUUID(), name: trimmed, createdAt: Date.now() };
+    const data = current.current;
+    saveCollection({ ...data, folders: [...(data.folders ?? []), folder] });
+    return folder;
+  }
+  function renameFolder(id, name) {
+    if (!name.trim()) return;
+    const data = current.current;
+    saveCollection({ ...data, folders: (data.folders ?? []).map(folder => folder.id === id ? { ...folder, name: name.trim() } : folder) });
+  }
+  function deleteFolder(id) {
+    saveCollection(removeDeckFolder(current.current, id));
+  }
+  function moveDeckToFolder(deckId, folderId) {
+    const next = setDeckFolder(current.current, deckId, folderId);
+    if (next !== current.current) saveCollection(next);
+  }
+
+  function createDeck(name, folderId) {
     const trimmed = name.trim();
     if (!trimmed) return null;
     const newDeck = {
       id: `deck-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: trimmed,
       createdAt: Date.now(),
+      ...(current.current.folders?.some(folder => folder.id === folderId) && { folderId }),
     };
     setDecks((prev) => [...prev, newDeck]);
     return newDeck;
@@ -161,6 +186,7 @@ export function CardsProvider({ children }) {
   const value = {
     cards,
     decks,
+    folders, createFolder, renameFolder, deleteFolder, moveDeckToFolder,
     storageError,
     schedulerSettings: schedulerSettings(collection.schedulerSettings),
     setSchedulerSettings,
